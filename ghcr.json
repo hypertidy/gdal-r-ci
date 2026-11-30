@@ -319,6 +319,15 @@
  ],
  "gdal-r-python": [
   {
+   "digest": "sha256:edb91dd8a80c4d1f7a3aa3d219ff20880f9d187346cef952c205613c890ce674",
+   "created": "2026-11-30T00:51:03Z",
+   "tags": [
+    "dev"
+   ],
+   "variant": "dev",
+   "compressed": 3145780384
+  },
+  {
    "digest": "sha256:cb736bdaa1f711b3cccfea334f48d8c3e265412c0abc160272acea778ffbdb38",
    "created": "2026-11-30T00:40:06Z",
    "tags": [
@@ -332,9 +341,7 @@
   {
    "digest": "sha256:baa573f1a37354f61aecadb7583d541814a92e97f99fac57665be21dbba90d31",
    "created": "2026-11-30T00:12:37Z",
-   "tags": [
-    "dev"
-   ],
+   "tags": [],
    "variant": "dev",
    "compressed": 3145859280
   },
@@ -414,13 +421,6 @@
    "tags": [],
    "variant": "dev",
    "compressed": 3161778566
-  },
-  {
-   "digest": "sha256:21ee9eced35e9cf742577b0ee6992a434564b2cac361863c31debeae10553d87",
-   "created": "2026-11-15T22:43:19Z",
-   "tags": [],
-   "variant": "dev",
-   "compressed": 3147343335
   }
  ],
  "gdal-r-python-extras": [
