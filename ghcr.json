@@ -425,13 +425,20 @@
  ],
  "gdal-r-python-extras": [
   {
-   "digest": "sha256:d10b86b274f0d0bd4b8e9c60a55275e9ac811f1f4aa87952c37dfae377765f52",
-   "created": "2026-12-06T01:13:37Z",
+   "digest": "sha256:a06425003f54664f0f17f86e881343b7a1690e145613e690de0768d1e2dd07ca",
+   "created": "2026-12-07T00:52:40Z",
    "tags": [
     "gdal-3.13.3",
     "gdal-3.13",
     "latest"
    ],
+   "variant": "latest",
+   "compressed": 4179624606
+  },
+  {
+   "digest": "sha256:d10b86b274f0d0bd4b8e9c60a55275e9ac811f1f4aa87952c37dfae377765f52",
+   "created": "2026-12-06T01:13:37Z",
+   "tags": [],
    "variant": "latest",
    "compressed": 4179830782
   },
@@ -518,13 +525,6 @@
    "tags": [],
    "variant": "latest",
    "compressed": 4071826297
-  },
-  {
-   "digest": "sha256:42f0ff377ac869036e2489fb69bec58520d89e958b7282cb35dff5866344d40a",
-   "created": "2026-11-14T00:31:39Z",
-   "tags": [],
-   "variant": "latest",
-   "compressed": 4089067618
   }
  ],
  "gdal-r-python-extras-rust": [
