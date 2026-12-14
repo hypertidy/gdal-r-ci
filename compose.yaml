@@ -5,6 +5,7 @@
 #   docker compose run --rm gdal        # interactive shell: R, Python, GDAL CLI
 #   docker compose run --rm gdal Rscript -e 'sf::sf_extSoftVersion()'
 #   docker compose up jupyter           # JupyterLab on http://127.0.0.1:8888
+#   docker compose up rstudio           # RStudio Server on http://127.0.0.1:8787
 #   docker compose pull                 # refresh the image
 #
 # Choose the image and tag with GDAL_IMAGE / GDAL_TAG, set in the environment
@@ -44,6 +45,27 @@ services:
     command: jupyter lab --ip=0.0.0.0 --port=8888 --no-browser --allow-root
     ports:
       - "127.0.0.1:${JUPYTER_PORT:-8888}:8888"
+
+  # RStudio Server, from the gdal-r-rstudio image (it ignores GDAL_IMAGE).
+  # Sign in as `rstudio`; set RSTUDIO_PASSWORD in the environment or .env,
+  # otherwise a random password is printed in the log. This directory is
+  # mounted at ~/work. Sessions run as uid 1000, so files there belong to
+  # the first user on the host. Kept out of a bare `docker compose up` by its
+  # profile: start it with `docker compose --profile rstudio up rstudio`, or
+  # just `docker compose up rstudio`.
+  rstudio:
+    <<: *gdal
+    image: ghcr.io/hypertidy/gdal-r-rstudio:${RSTUDIO_TAG:-latest}
+    profiles: [rstudio]
+    working_dir: /home/rstudio
+    volumes:
+      - .:/home/rstudio/work
+      - r-overlay:/opt/r-overlay
+    environment:
+      R_LIBS_USER: /opt/r-overlay
+      PASSWORD: ${RSTUDIO_PASSWORD:-}
+    ports:
+      - "127.0.0.1:${RSTUDIO_PORT:-8787}:8787"
 
 volumes:
   r-overlay:

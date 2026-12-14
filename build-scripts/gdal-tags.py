@@ -48,7 +48,7 @@ REGISTRY = "ghcr.io"
 IMAGES = [
     "gdal-system", "gdal-r", "gdal-r-full", "gdal-r-python",
     "gdal-r-python-extras", "gdal-r-python-extras-rust", "gdal-r-esmf",
-    "gdal-r-mesh", "gdal-conda",
+    "gdal-r-mesh", "gdal-r-rstudio", "gdal-conda",
 ]
 RELEASE = re.compile(r"(\d+)\.(\d+)\.(\d+)")
 MANAGED_TAG = re.compile(r"gdal-\d+\.\d+(\.\d+)?")
