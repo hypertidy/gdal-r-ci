@@ -133,6 +133,9 @@ def list_versions(image):
          "--jq", ".[] | {digest: .name, created: .created_at, "
                  "tags: (.metadata.container.tags // [])}"],
         capture_output=True, text=True, timeout=600)
+    if out.returncode != 0 and "(HTTP 404)" in out.stderr:
+        # not pushed yet (a new image before its first build): nothing to tag
+        return []
     if out.returncode != 0:
         raise RuntimeError("listing %s failed: %s" % (image, out.stderr.strip()[:300]))
     return [json.loads(l) for l in out.stdout.splitlines() if l.strip()]
