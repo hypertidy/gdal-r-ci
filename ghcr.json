@@ -1,22 +1,36 @@
 {
  "gdal-system": [
   {
-   "digest": "sha256:ec8d5e38ad64f148a27f8f33da68e8e539dc28296675b3680a1cd8d3779f9d86",
-   "created": "2026-12-14T23:28:46Z",
+   "digest": "sha256:29e002f886923df0cc86d8920f127a69a20ed013572a7ae8e4e097fdc7676427",
+   "created": "2026-12-17T22:06:57Z",
    "tags": [
     "dev"
    ],
+   "variant": "dev",
+   "compressed": 1613580776
+  },
+  {
+   "digest": "sha256:13c5b8a55fd8b97990bbe905858444e1472dba1669d9ffc33e7db82be466c000",
+   "created": "2026-12-17T21:58:00Z",
+   "tags": [
+    "gdal-3.13.4",
+    "gdal-3.13",
+    "latest"
+   ],
+   "variant": "latest",
+   "compressed": 1604292637
+  },
+  {
+   "digest": "sha256:ec8d5e38ad64f148a27f8f33da68e8e539dc28296675b3680a1cd8d3779f9d86",
+   "created": "2026-12-14T23:28:46Z",
+   "tags": [],
    "variant": "dev",
    "compressed": 1610227273
   },
   {
    "digest": "sha256:878de79435bade6e336a0ccbcc0bd6136cc40a34682e0212a469ae61f711b17f",
    "created": "2026-12-14T23:28:32Z",
-   "tags": [
-    "gdal-3.13.4",
-    "gdal-3.13",
-    "latest"
-   ],
+   "tags": [],
    "variant": "latest",
    "compressed": 1600959616
   },
@@ -91,40 +105,40 @@
    "tags": [],
    "variant": "latest",
    "compressed": 1585879576
-  },
-  {
-   "digest": "sha256:7865bfd47b094cdc935d26082797bef2a7d03962def94697ae48b60fb4063a53",
-   "created": "2026-11-29T23:53:44Z",
-   "tags": [],
-   "variant": "dev",
-   "compressed": 1603637360
-  },
-  {
-   "digest": "sha256:99ab97d2aacc26e28338dc19cd343fd4bafb85ea465f4f7a51bcdede386f6ae4",
-   "created": "2026-11-29T23:52:50Z",
-   "tags": [],
-   "variant": "latest",
-   "compressed": 1594403508
   }
  ],
  "gdal-r": [
   {
-   "digest": "sha256:2bb42eb94e2b254d6dfe0fc5d15510e560ea0cc9b317ef314ca59b88c7cc2535",
-   "created": "2026-12-14T23:40:46Z",
+   "digest": "sha256:9e3e90621f9c75412f6b8d044f5cb6216792c260c912c725046944191393d8f1",
+   "created": "2026-12-17T22:16:09Z",
    "tags": [
     "dev"
    ],
+   "variant": "dev",
+   "compressed": 1943546876
+  },
+  {
+   "digest": "sha256:cf61cdec8888e5fea8e1957441914ac9f3e91550cb32de5228f55aaaf5535634",
+   "created": "2026-12-17T22:06:16Z",
+   "tags": [
+    "gdal-3.13.4",
+    "gdal-3.13",
+    "latest"
+   ],
+   "variant": "latest",
+   "compressed": 1934257739
+  },
+  {
+   "digest": "sha256:2bb42eb94e2b254d6dfe0fc5d15510e560ea0cc9b317ef314ca59b88c7cc2535",
+   "created": "2026-12-14T23:40:46Z",
+   "tags": [],
    "variant": "dev",
    "compressed": 1940119931
   },
   {
    "digest": "sha256:c6481f7debc5fab6bade99fd34d0623b73fe3c58e78385e727e559ba96dc8628",
    "created": "2026-12-14T23:39:41Z",
-   "tags": [
-    "gdal-3.13.4",
-    "gdal-3.13",
-    "latest"
-   ],
+   "tags": [],
    "variant": "latest",
    "compressed": 1930859227
   },
@@ -199,40 +213,40 @@
    "tags": [],
    "variant": "latest",
    "compressed": 1915673576
-  },
-  {
-   "digest": "sha256:c986ee2f683da26f6c7c299f6716e52cd4e87ecadd301eda51d5449f96aef821",
-   "created": "2026-11-30T00:03:07Z",
-   "tags": [],
-   "variant": "dev",
-   "compressed": 1933428257
-  },
-  {
-   "digest": "sha256:b01670eeb02c965014f6ab192573472d24c127a702fd77063729b56d4ca2be05",
-   "created": "2026-11-30T00:02:35Z",
-   "tags": [],
-   "variant": "latest",
-   "compressed": 1924195145
   }
  ],
  "gdal-r-full": [
   {
-   "digest": "sha256:725e97183aa7a60c7671530774038b82f0447c484ff09539ae1cbbf74daba73c",
-   "created": "2026-12-15T00:11:50Z",
+   "digest": "sha256:063ae5c19de1aa1a57a0e9f7374e4c6f7d64549e3ac558c73d2437b28f872b33",
+   "created": "2026-12-17T22:50:29Z",
+   "tags": [
+    "dev"
+   ],
+   "variant": "dev",
+   "compressed": 2311591626
+  },
+  {
+   "digest": "sha256:9af5647cfe8bd08d744a062548456df015990eb24114c8c2a6be91d2995fb791",
+   "created": "2026-12-17T22:20:17Z",
    "tags": [
     "gdal-3.13.4",
     "gdal-3.13",
     "latest"
    ],
    "variant": "latest",
+   "compressed": 2269117458
+  },
+  {
+   "digest": "sha256:725e97183aa7a60c7671530774038b82f0447c484ff09539ae1cbbf74daba73c",
+   "created": "2026-12-15T00:11:50Z",
+   "tags": [],
+   "variant": "latest",
    "compressed": 2297489614
   },
   {
    "digest": "sha256:016b6d5c8a9936e407a7a6f804e71cf67224423279ce68b9334d7a9573fb80d9",
    "created": "2026-12-15T00:03:21Z",
-   "tags": [
-    "dev"
-   ],
+   "tags": [],
    "variant": "dev",
    "compressed": 2306764273
   },
@@ -307,40 +321,40 @@
    "tags": [],
    "variant": "dev",
    "compressed": 2288933439
-  },
-  {
-   "digest": "sha256:1b28fbf4102da63a65b7d87bdbccfbef247250b7fdde4813f3a1fb796d50cda4",
-   "created": "2026-11-29T23:55:58Z",
-   "tags": [],
-   "variant": "latest",
-   "compressed": 2279597858
-  },
-  {
-   "digest": "sha256:8b6423e52b7c7eba26d1a92db2859e524a3ad1d721c0c2e0e95dfa89f3586ce8",
-   "created": "2026-11-26T02:25:45Z",
-   "tags": [],
-   "variant": "dev",
-   "compressed": 2289707787
   }
  ],
  "gdal-r-python": [
   {
-   "digest": "sha256:24227a279ff55d54f39b8c700636508741f017d4ea829492f564e03fa0bb1d8c",
-   "created": "2026-12-15T00:23:31Z",
+   "digest": "sha256:540de140cc8273d6bc7f6c611e1a129e15a7905009bb9cc8bc57f7d1edc5e364",
+   "created": "2026-12-17T23:06:49Z",
+   "tags": [
+    "dev"
+   ],
+   "variant": "dev",
+   "compressed": 3172454960
+  },
+  {
+   "digest": "sha256:6fe95bae20ddb666a4a6a70499000e36a3f9108ea1a5b64cb304de5420609fc0",
+   "created": "2026-12-17T22:36:39Z",
    "tags": [
     "gdal-3.13.4",
     "gdal-3.13",
     "latest"
    ],
    "variant": "latest",
+   "compressed": 3130649660
+  },
+  {
+   "digest": "sha256:24227a279ff55d54f39b8c700636508741f017d4ea829492f564e03fa0bb1d8c",
+   "created": "2026-12-15T00:23:31Z",
+   "tags": [],
+   "variant": "latest",
    "compressed": 3158741723
   },
   {
    "digest": "sha256:4957cc195ff584c2ac8a3e6b1f89ca82fc8fc7bde4e7440b2cd18e637f9929bd",
    "created": "2026-12-15T00:19:50Z",
-   "tags": [
-    "dev"
-   ],
+   "tags": [],
    "variant": "dev",
    "compressed": 3168017358
   },
@@ -415,31 +429,24 @@
    "tags": [],
    "variant": "dev",
    "compressed": 3145859280
-  },
-  {
-   "digest": "sha256:229cc08910db348fea604ba53f54f4de846f3eaae0e62b1bc6e4dc1f2bff0ec5",
-   "created": "2026-11-30T00:11:56Z",
-   "tags": [],
-   "variant": "latest",
-   "compressed": 3136520062
-  },
-  {
-   "digest": "sha256:58ec1d932673222bb88bcb2e6f296d2a5ac8baf0060089ebdc27d7cb5b482ec9",
-   "created": "2026-11-26T02:37:59Z",
-   "tags": [],
-   "variant": "dev",
-   "compressed": 3146285442
   }
  ],
  "gdal-r-python-extras": [
   {
-   "digest": "sha256:0f663252bc687b6ec4232542de0a1e9eefd2e34f61697e77522a7d8cc547a2a0",
-   "created": "2026-12-15T00:45:27Z",
+   "digest": "sha256:4719dec0e90c640929a6fdb3e7f8eed4d0734ca0fcae58ab79fc9b2cba7db0aa",
+   "created": "2026-12-17T23:01:41Z",
    "tags": [
     "gdal-3.13.4",
     "gdal-3.13",
     "latest"
    ],
+   "variant": "latest",
+   "compressed": 4172321710
+  },
+  {
+   "digest": "sha256:0f663252bc687b6ec4232542de0a1e9eefd2e34f61697e77522a7d8cc547a2a0",
+   "created": "2026-12-15T00:45:27Z",
+   "tags": [],
    "variant": "latest",
    "compressed": 4180699395
   },
@@ -528,24 +535,24 @@
    "tags": [],
    "variant": "latest",
    "compressed": 4091459106
-  },
-  {
-   "digest": "sha256:1f9506ded89a462cc2fc7c2d750ed4cb9ede7b7aa1c7f2411243ba66d17ab133",
-   "created": "2026-11-18T02:06:10Z",
-   "tags": [],
-   "variant": "latest",
-   "compressed": 4076485515
   }
  ],
  "gdal-r-python-extras-rust": [
   {
-   "digest": "sha256:6954dce9dd3a676edd889bf35c0ab5954f1304d1f78962e4df9a0f1b283c0f31",
-   "created": "2026-12-15T00:50:24Z",
+   "digest": "sha256:826a846df56277eb6088bec76bb4da11474bd929b825311448c1a3537f6164fd",
+   "created": "2026-12-17T23:07:58Z",
    "tags": [
     "gdal-3.13.4",
     "gdal-3.13",
     "latest"
    ],
+   "variant": "latest",
+   "compressed": 4439524140
+  },
+  {
+   "digest": "sha256:6954dce9dd3a676edd889bf35c0ab5954f1304d1f78962e4df9a0f1b283c0f31",
+   "created": "2026-12-15T00:50:24Z",
+   "tags": [],
    "variant": "latest",
    "compressed": 4447901801
   },
@@ -619,13 +626,20 @@
  ],
  "gdal-r-mesh": [
   {
-   "digest": "sha256:049774b805a0034ca9007cce5365e3ddb6de76d826906c971f65420049d6cac7",
-   "created": "2026-12-15T00:28:48Z",
+   "digest": "sha256:0734c467e467ae37a21a986e63fca7cef4ce1d22cfef35d9965bdf04df72c403",
+   "created": "2026-12-17T22:41:58Z",
    "tags": [
     "gdal-3.13.4",
     "gdal-3.13",
     "latest"
    ],
+   "variant": "latest",
+   "compressed": 2440507239
+  },
+  {
+   "digest": "sha256:049774b805a0034ca9007cce5365e3ddb6de76d826906c971f65420049d6cac7",
+   "created": "2026-12-15T00:28:48Z",
+   "tags": [],
    "variant": "latest",
    "compressed": 2444752439
   },
@@ -714,13 +728,6 @@
    "tags": [],
    "variant": "latest",
    "compressed": 2103613341
-  },
-  {
-   "digest": "sha256:c509ec34b5cd65fc9cc31dc8d1e6aa55c57c9976f52e01e51f83ad05de5d2901",
-   "created": "2026-10-23T23:39:42Z",
-   "tags": [],
-   "variant": "latest",
-   "compressed": 1979496991
   }
  ],
  "gdal-conda": [
