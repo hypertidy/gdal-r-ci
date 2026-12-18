@@ -60,6 +60,15 @@ RUN --mount=type=secret,id=github_pat,required=false \
  && NOT_CRAN=true Rscript /opt/scripts/install-icechunk.R \
  && bash /opt/scripts/strip-r-libs.sh /tmp/r-stamp
 
+# -- R kernel for JupyterLab ---------------------------------------------------
+# So R documents such as icechunk-report/icechunk-readers.qmd can be opened as
+# notebooks (quarto convert) in the image's JupyterLab. The kernelspec goes
+# into the /opt/gdal-py venv, next to its python3 kernel.
+RUN touch /tmp/r-stamp \
+ && R -q -e 'install.packages("IRkernel", repos = "https://cloud.r-project.org"); IRkernel::installspec(user = FALSE, name = "ir", displayname = "R", prefix = "/opt/gdal-py")' \
+ && bash /opt/scripts/strip-r-libs.sh /tmp/r-stamp \
+ && jupyter kernelspec list | grep -E '^\s+ir\s'
+
 RUN Rscript /opt/scripts/smoke-icechunk.R
 
 RUN { \

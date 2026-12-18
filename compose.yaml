@@ -5,6 +5,7 @@
 #   docker compose run --rm gdal        # interactive shell: R, Python, GDAL CLI
 #   docker compose run --rm gdal Rscript -e 'sf::sf_extSoftVersion()'
 #   docker compose up jupyter           # JupyterLab on http://127.0.0.1:8888
+#   docker compose up marimo            # marimo on http://127.0.0.1:2718
 #   docker compose up rstudio           # RStudio Server on http://127.0.0.1:8787
 #   docker compose pull                 # refresh the image
 #
@@ -45,6 +46,20 @@ services:
     command: jupyter lab --ip=0.0.0.0 --port=8888 --no-browser --allow-root
     ports:
       - "127.0.0.1:${JUPYTER_PORT:-8888}:8888"
+
+  # marimo, in the images that have it (gdal-r-python and those built on it):
+  # reactive Python notebooks stored as plain .py files. It opens a file
+  # browser on this directory; the URL with its access token is printed in
+  # the log. Kept out of a bare `docker compose up` by its profile; start it
+  # with `docker compose up marimo`. For the Icechunk report's notebook:
+  #   GDAL_IMAGE=gdal-r-icechunk GDAL_TAG=dev docker compose up marimo
+  # then open icechunk-report/icechunk_readers.py.
+  marimo:
+    <<: *gdal
+    profiles: [marimo]
+    command: marimo edit --host 0.0.0.0 --port 2718 --headless
+    ports:
+      - "127.0.0.1:${MARIMO_PORT:-2718}:2718"
 
   # RStudio Server, from the gdal-r-rstudio image (it ignores GDAL_IMAGE).
   # Sign in as `rstudio`; set RSTUDIO_PASSWORD in the environment or .env,

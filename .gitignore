@@ -16,3 +16,5 @@ conda/.pixi/
 icechunk-report/_output/
 icechunk-report/*_files/
 icechunk-report/*.html
+icechunk-report/__marimo__/
+icechunk-report/*.ipynb

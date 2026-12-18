@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gdal-r-ci</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --surface-0: #f6f6f4; --surface-1: #fcfcfb; --border: #e2e1dc; --grid: #ecebe7;
+  --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #7a7974;
+  --series-1: #2a78d6; --good: #1f7a3a; --good-bg: #e5f4e4; --code-bg: #f0efec;
+}
+@media (prefers-color-scheme: dark) {
+  .viz-root {
+    color-scheme: dark;
+    --surface-0: #121211; --surface-1: #1a1a19; --border: #33332f; --grid: #2a2a27;
+    --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #8f8e86;
+    --series-1: #3987e5; --good: #7fd18f; --good-bg: #1d3323; --code-bg: #24241f;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.viz-root {
+  background: var(--surface-0); color: var(--text-primary);
+  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  min-height: 100vh; padding: 28px 20px 60px;
+}
+main { max-width: 1180px; margin: 0 auto; }
+h1 { font-size: 24px; margin: 0 0 6px; }
+h2 { font-size: 17px; margin: 0 0 8px; }
+p { margin: 0 0 8px; }
+p.lede { color: var(--text-secondary); max-width: 860px; }
+a { color: var(--series-1); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 16px; margin-top: 22px; }
+.card { background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 8px; padding: 16px 18px; }
+.card.wide { grid-column: 1 / -1; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--grid);
+  vertical-align: top; }
+th { color: var(--text-secondary); font-weight: 600; font-size: 12px; }
+td.num { text-align: right; white-space: nowrap; }
+.scroll { overflow-x: auto; }
+code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+code { background: var(--code-bg); padding: 1px 4px; border-radius: 4px; }
+pre { background: var(--code-bg); padding: 8px 10px; border-radius: 6px; overflow-x: auto; margin: 6px 0 10px; }
+ul { margin: 4px 0 8px; padding-left: 20px; }
+li { margin: 2px 0; }
+.small { font-size: 12px; color: var(--text-muted); }
+.links a { margin-right: 14px; white-space: nowrap; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px;
+  font-weight: 600; color: var(--good); background: var(--good-bg); }
+</style>
+</head>
+<body>
+<div class="viz-root">
+<main>
+  <h1>gdal-r-ci</h1>
+  <p class="lede">GDAL, PROJ and GEOS built from source, with R and Python stacks that
+    link one copy of each, published as Docker images: a release line and a GDAL master
+    line rebuilt as it moves. The same images are a shared place to compare geospatial
+    tools across languages, from R packages to Python libraries to the GDAL command line.</p>
+  <p class="small">__META__</p>
+
+  <div class="cards">
+    <section class="card">
+      <h2>Images</h2>
+      <p>What is in each published image, how big it is, the one-library-per-process
+        checks, size history, and the canary <code>R CMD check</code> results.</p>
+      <p class="links"><a href="images/">Image report</a>
+        <a href="https://github.com/__REPO__#images">Image list in the README</a></p>
+      __IMAGES__
+    </section>
+
+    <section class="card">
+      <h2>Reports</h2>
+      <p>Cross-language explorations run inside the images, with each run recorded so
+        changes in packages and in GDAL show up over time.</p>
+      __REPORTS__
+    </section>
+
+    <section class="card">
+      <h2>Get started</h2>
+      <p>Pull an image and start a shell, JupyterLab, marimo or RStudio Server with the
+        repository's <a href="https://github.com/__REPO__/blob/main/compose.yaml">compose.yaml</a>:</p>
+<pre>docker run --rm -ti ghcr.io/hypertidy/gdal-r-python:dev
+docker compose up jupyter      # http://127.0.0.1:8888
+docker compose up marimo       # http://127.0.0.1:2718
+docker compose up rstudio      # http://127.0.0.1:8787</pre>
+      <p class="small">Choose the image with <code>GDAL_IMAGE</code> and <code>GDAL_TAG</code>;
+        see the <a href="https://github.com/__REPO__#readme">README</a>.</p>
+    </section>
+
+    <section class="card">
+      <h2>Notes</h2>
+      <p>Working notes from the repository's <code>docs/</code>:</p>
+      __DOCS__
+    </section>
+  </div>
+</main>
+</div>
+</body>
+</html>

@@ -313,9 +313,25 @@ Notes:
   `gdal-conda`, and the conda cells again after every gdal-conda build. The
   image report includes both conda tags.
 
-## Image report
+## Site
 
-A published report at <https://hypertidy.github.io/gdal-r-ci/> shows, for every
+<https://hypertidy.github.io/gdal-r-ci/> is the landing page for what is built
+here: the images (with how to start each one as a shell, JupyterLab, marimo or
+RStudio Server), the image report, and cross-language reports that run in the
+images and record their results over time:
+
+| Page | What it is | Source |
+|------|------------|--------|
+| [Image report](https://hypertidy.github.io/gdal-r-ci/images/) | what is in each image, sizes, census, canary | [`report/`](report/) |
+| [Icechunk readers, R and Python](https://hypertidy.github.io/gdal-r-ci/reports/icechunk/icechunk-readers.html) | one region read from two public Icechunk repositories through every R and Python route, checked and timed per run | [`icechunk-report/`](icechunk-report/) |
+
+A report is a folder with its rendered pages in `published/` and its recorded
+runs in `results/<run id>/`; [`report/build-site.py`](report/build-site.py)
+lists the reports and copies both into the site.
+
+### Image report
+
+The [image report](https://hypertidy.github.io/gdal-r-ci/images/) shows, for every
 image and tag: versions, compressed and on-disk size, where the bytes are, a
 strip check, a shared-library census (one file per library family in a process
 that loads the R and Python stacks together), the GDAL driver set, a
