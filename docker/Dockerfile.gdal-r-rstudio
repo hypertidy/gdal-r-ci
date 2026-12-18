@@ -1,0 +1,111 @@
+# ghcr.io/hypertidy/gdal-r-rstudio:latest
+#
+# RStudio Server on top of gdal-r-python-extras: the same R, Python and
+# GDAL/PROJ/GEOS, reached from a browser on port 8787. Nothing in the chain
+# below changes; this is a thin leaf so the CI images stay lean.
+#
+# Leaf image: only :latest, no :dev variant. To put RStudio Server on another
+# image of the chain (anything from gdal-r on, since it needs R), build this
+# file with a different BASE_IMAGE:
+#
+#   docker build -f docker/Dockerfile.gdal-r-rstudio \
+#     --build-arg BASE_IMAGE=ghcr.io/hypertidy/gdal-r-full:latest \
+#     -t gdal-r-full-rstudio .
+#
+# RStudio Server is installed from Posit's .deb rather than with rocker's
+# install_rstudio.sh: the rocker scripts bring the s6 init system and expect
+# R in /usr/local/lib/R, while this chain uses the Debian layout from the CRAN
+# apt repo (/usr/lib/R, /etc/R). A small entrypoint
+# (scripts/rstudio-entrypoint.sh) does the part of rocker's init that matters
+# here: the login user and password, and passing the image's environment
+# through to R sessions.
+
+ARG BASE_IMAGE=ghcr.io/hypertidy/gdal-r-python-extras:latest
+FROM ${BASE_IMAGE}
+
+LABEL org.opencontainers.image.source="https://github.com/hypertidy/gdal-r-ci"
+LABEL org.opencontainers.image.description="gdal-r-python-extras + RStudio Server (port 8787)"
+LABEL org.opencontainers.image.documentation="https://github.com/hypertidy/gdal-r-ci#gdal-r-rstudio"
+
+# Posit builds RStudio Server for Ubuntu LTS releases. The jammy build is the
+# one that installs on noble and on 26.04 (rocker uses it there too).
+# RSTUDIO_VERSION is "latest" (newest stable) or a release such as
+# 2026.01.0+392.
+ARG RSTUDIO_VERSION=latest
+ARG RSTUDIO_DIST=jammy
+
+RUN apt-get update -qq \
+ && apt-get install -y --no-install-recommends \
+        sudo psmisc lsb-release \
+ && arch="$(dpkg --print-architecture)" \
+ && if [ "$RSTUDIO_VERSION" = "latest" ]; then \
+        url="https://rstudio.org/download/latest/stable/server/${RSTUDIO_DIST}/rstudio-server-latest-${arch}.deb"; \
+    else \
+        url="https://download2.rstudio.org/server/${RSTUDIO_DIST}/${arch}/rstudio-server-$(echo "$RSTUDIO_VERSION" | tr '+' '-')-${arch}.deb"; \
+    fi \
+ && curl -fsSL -o /tmp/rstudio-server.deb "$url" \
+ && apt-get install -y --no-install-recommends /tmp/rstudio-server.deb \
+ && rm -f /tmp/rstudio-server.deb \
+ && rm -rf /var/lib/apt/lists/* \
+ && ln -fs /usr/lib/rstudio-server/bin/rstudio-server /usr/local/bin/ \
+ && ln -fs /usr/lib/rstudio-server/bin/rserver /usr/local/bin/ \
+ && rstudio-server version
+
+# Server configuration.
+# - rsession-which-r: the R from the CRAN apt repo.
+# - rsession-ld-library-path: GDAL/PROJ/GEOS live in /usr/local/lib (also in
+#   ld.so.conf, this is belt and braces for the session process).
+# - advisory file locks behave on bind mounts from Windows/WSL.
+# - log to stderr so `docker logs` shows it.
+RUN mkdir -p /etc/rstudio \
+ && { \
+        echo "rsession-which-r=$(command -v R)" ; \
+        echo "rsession-ld-library-path=/usr/local/lib" ; \
+        echo "www-port=8787" ; \
+        echo "www-address=0.0.0.0" ; \
+    } > /etc/rstudio/rserver.conf \
+ && echo "lock-type=advisory" > /etc/rstudio/file-locks \
+ && printf '[*]\nlog-level=warn\nlogger-type=stderr\n' > /etc/rstudio/logging.conf
+
+# The login user. Ubuntu images since 24.04 ship a user `ubuntu` with uid
+# 1000; replace it with `rstudio` so the usual uid 1000 on the host (the
+# first user in WSL, most Linux desktops) owns what RStudio writes to a bind
+# mount. The entrypoint can change the name and uid at run time.
+#
+# TinyTeX was installed by gdal-r into /root/.TinyTeX and is on PATH from
+# there; let other users traverse /root so rmarkdown/quarto PDF output works
+# for the login user (tlmgr installs still need root).
+RUN if id ubuntu >/dev/null 2>&1; then userdel -r ubuntu 2>/dev/null || userdel ubuntu; fi \
+ && useradd -m -s /bin/bash -u 1000 -U rstudio \
+ && usermod -a -G staff rstudio \
+ && chmod 755 /root
+
+COPY scripts/rstudio-entrypoint.sh /usr/local/bin/rstudio-entrypoint.sh
+RUN chmod 755 /usr/local/bin/rstudio-entrypoint.sh
+
+# Smoke test: the server starts and serves its sign-in page. Then remove the
+# cookie key it generated, so each container makes its own (a key baked into
+# the image would be shared by everyone who pulls it).
+RUN rserver --server-daemonize=1 \
+ && ok=0 \
+ && for i in $(seq 1 30); do \
+        if curl -fsS http://127.0.0.1:8787/auth-sign-in | grep -qi rstudio; then ok=1; break; fi; \
+        sleep 1; \
+    done \
+ && (killall rserver rsession 2>/dev/null || true) \
+ && rm -f /var/lib/rstudio-server/secure-cookie-key /etc/rstudio/secure-cookie-key \
+ && rm -rf /var/lib/rstudio-server/monitor /var/log/rstudio \
+ && [ "$ok" = 1 ] || { echo "RStudio Server did not serve the sign-in page" >&2; exit 1; }
+
+RUN { \
+        echo "-- ghcr.io/hypertidy/gdal-r-rstudio --" ; \
+        echo "GDAL $(gdal-config --version)   PROJ $(pkg-config --modversion proj)   GEOS $(geos-config --version)" ; \
+        echo "R    $(R --version 2>/dev/null | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')   RStudio Server $(rstudio-server version | awk '{print $1}')" ; \
+        echo "" ; \
+        echo "Docs: https://github.com/hypertidy/gdal-r-ci#gdal-r-rstudio" ; \
+    } > /etc/gdal-r-ci-motd
+
+EXPOSE 8787
+WORKDIR /home/rstudio
+ENTRYPOINT ["/usr/local/bin/rstudio-entrypoint.sh"]
+CMD ["rserver", "--server-daemonize=0"]

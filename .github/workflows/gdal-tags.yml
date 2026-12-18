@@ -23,6 +23,7 @@ on:
       - Build gdal-r-python-extras-rust
       - Build gdal-r-esmf
       - Build gdal-r-mesh
+      - Build gdal-r-rstudio
       - Build gdal-conda
     types: [completed]
   schedule:

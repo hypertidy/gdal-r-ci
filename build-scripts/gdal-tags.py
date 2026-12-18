@@ -48,7 +48,7 @@ REGISTRY = "ghcr.io"
 IMAGES = [
     "gdal-system", "gdal-r", "gdal-r-full", "gdal-r-python",
     "gdal-r-python-extras", "gdal-r-python-extras-rust", "gdal-r-esmf",
-    "gdal-r-mesh", "gdal-conda",
+    "gdal-r-mesh", "gdal-r-rstudio", "gdal-conda",
 ]
 RELEASE = re.compile(r"(\d+)\.(\d+)\.(\d+)")
 MANAGED_TAG = re.compile(r"gdal-\d+\.\d+(\.\d+)?")
@@ -133,6 +133,9 @@ def list_versions(image):
          "--jq", ".[] | {digest: .name, created: .created_at, "
                  "tags: (.metadata.container.tags // [])}"],
         capture_output=True, text=True, timeout=600)
+    if out.returncode != 0 and "(HTTP 404)" in out.stderr:
+        # not pushed yet (a new image before its first build): nothing to tag
+        return []
     if out.returncode != 0:
         raise RuntimeError("listing %s failed: %s" % (image, out.stderr.strip()[:300]))
     return [json.loads(l) for l in out.stdout.splitlines() if l.strip()]

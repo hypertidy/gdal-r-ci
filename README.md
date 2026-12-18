@@ -12,8 +12,8 @@ GDAL, the same PROJ, the same GEOS, and the same numpy ABI.
 
 ## Images
 
-Seven images are published to GHCR. The first four publish `:latest` (release)
-and `:dev` (GDAL HEAD) variants; the three leaf images publish `:latest` only.
+Nine images are published to GHCR. The first four publish `:latest` (release)
+and `:dev` (GDAL HEAD) variants; the others publish `:latest` only.
 
 | Image | Contents | Use for |
 |-------|----------|---------|
@@ -25,6 +25,7 @@ and `:dev` (GDAL HEAD) variants; the three leaf images publish `:latest` only.
 | `ghcr.io/hypertidy/gdal-r-python-extras-rust` | + Rust 1.86.0 (clippy, rustfmt, rust-analyzer, lld, cargo-nextest) | Rust + geospatial dev |
 | `ghcr.io/hypertidy/gdal-r-esmf` | gdal-r-python-extras-rust + ESMF 8.9.1 (ESMF_RegridWeightGen), ESMPy, xESMF, TempestRemap | Regridding oracles |
 | `ghcr.io/hypertidy/gdal-r-mesh` | gdal-r-full + wk (surface types), wkpool, cdtr, laridae, decido, RTriangle, SFCGAL + sfcgal, rgl, silicate, quadmesh, polymer | Meshes and triangulation |
+| `ghcr.io/hypertidy/gdal-r-rstudio` | gdal-r-python-extras + RStudio Server on port 8787 | Browser IDE, local or on a LAN |
 | `ghcr.io/hypertidy/gdal-r-icechunk` | gdal-r-python:dev + icechunk-r, tabularberg, pizzarr (IcechunkStore), zarr, with GDAL master's Icechunk driver (`:dev` only) | Icechunk from R, Python and GDAL |
 
 ```
@@ -32,8 +33,9 @@ gdal-system  →  gdal-r  →  gdal-r-full  →  gdal-r-python  →  gdal-r-pyth
 ```
 
 `gdal-r-mesh` is a side branch off `gdal-r-full:latest`; `gdal-r-esmf` is a
-leaf off `gdal-r-python-extras-rust:latest`; `gdal-r-icechunk` is a
-dev-only leaf off `gdal-r-python:dev`.
+leaf off `gdal-r-python-extras-rust:latest`; `gdal-r-rstudio` is a leaf off
+`gdal-r-python-extras:latest`; `gdal-r-icechunk` is a dev-only leaf off
+`gdal-r-python:dev`.
 
 The `:dev` variants track GDAL HEAD + latest released PROJ/GEOS, rebuilt daily —
 these are the canary. The `:latest` variants track the latest releases of all
@@ -156,6 +158,80 @@ rgl scene on the null device, and the mesh models loading.
 ```bash
 docker run --rm -ti ghcr.io/hypertidy/gdal-r-mesh:latest
 ```
+
+### gdal-r-rstudio
+
+A leaf off `gdal-r-python-extras:latest` that adds
+[RStudio Server](https://posit.co/products/open-source/rstudio-server/)
+([`docker/Dockerfile.gdal-r-rstudio`](docker/Dockerfile.gdal-r-rstudio)). It
+is the workbench in a browser: the same R, Python venv and GDAL/PROJ/GEOS as
+the image below it, with nothing changed in the chain. Everything runs inside
+the container, so it works offline once the image is pulled.
+
+```bash
+docker run --rm -d --name rstudio \
+    -p 127.0.0.1:8787:8787 \
+    -e PASSWORD=choose-one \
+    -v ~/work:/home/rstudio/work \
+    ghcr.io/hypertidy/gdal-r-rstudio:latest
+# then open http://localhost:8787 and sign in as rstudio
+docker stop rstudio
+```
+
+- Sign in as `rstudio` with `PASSWORD`. Without `PASSWORD` a random one is
+  generated and printed by `docker logs rstudio`. `-e DISABLE_AUTH=true`
+  skips the sign-in page; only use it with the port bound to `127.0.0.1`.
+- The login user has uid 1000, which is the first user on most Linux hosts
+  and in WSL, so files written to a bind mount belong to you. Set
+  `USERID`/`GROUPID` to match another uid, and `USER` for another name.
+  `-e ROOT=true` gives the user passwordless sudo (for `apt-get`).
+- The image's environment (`PATH` with the `/opt/gdal-py` venv and TinyTeX,
+  `RETICULATE_PYTHON`, ...) and anything passed with `-e` is written into
+  `Renviron.site` at start, so R sessions and the RStudio terminal see what a
+  `docker run -ti ... bash` shell sees.
+- Packages installed from RStudio go to the user's library in its home
+  directory and are lost with the container. Mount a volume and set
+  `R_LIBS_USER` to keep them (as the Compose `rstudio` service does, see
+  [Docker Compose](#docker-compose)).
+- `docker run --rm -ti ghcr.io/hypertidy/gdal-r-rstudio:latest bash` is a
+  root shell as in the other images; the server only starts with the default
+  command.
+
+RStudio Server comes from Posit's `.deb` (the newest stable release at build
+time; the weekly rebuild picks up new ones). It is not installed with
+rocker's `install_rstudio.sh`, because those scripts bring the s6 init system
+and expect R under `/usr/local/lib/R`, while this chain has the Debian layout
+of the CRAN apt repo. To put RStudio Server on another image of the chain,
+build the same Dockerfile with a different base:
+
+```bash
+docker build -f docker/Dockerfile.gdal-r-rstudio \
+    --build-arg BASE_IMAGE=ghcr.io/hypertidy/gdal-r-full:latest \
+    -t gdal-r-full-rstudio .
+```
+
+#### Serving others on a local network
+
+RStudio Server is multi-user: each person signs in with their own account
+and gets their own R session. Publish the port on all interfaces with
+`-p 8787:8787` instead of `-p 127.0.0.1:8787:8787`, and add accounts in the
+running container:
+
+```bash
+docker exec rstudio bash -c 'useradd -m -s /bin/bash -G staff alice && echo alice:her-password | chpasswd'
+```
+
+Accounts added this way go with the container; put the `useradd` lines in a
+small script to recreate them. Each session is a full R process, so a laptop
+serves a handful of people at most.
+
+On Windows with Docker Engine inside WSL2, a published port is reachable at
+`localhost` from Windows, but by default not from other machines, because
+WSL2 sits behind NAT. Either turn on mirrored networking (`networkingMode=mirrored`
+under `[wsl2]` in `%UserProfile%\.wslconfig`, then `wsl --shutdown`) or
+forward the port with `netsh interface portproxy`, and allow TCP 8787 inbound
+in the Windows firewall. A managed laptop may block one or more of these.
+RStudio Server here speaks plain HTTP, so keep it to a trusted network.
 
 ### gdal-r-icechunk
 
@@ -335,6 +411,10 @@ docker compose run --rm gdal Rscript -e 'sf::sf_extSoftVersion()'
 # JupyterLab on http://127.0.0.1:8888 (the URL with its token is in the log)
 docker compose up jupyter
 
+# RStudio Server on http://127.0.0.1:8787 (user rstudio; password from
+# RSTUDIO_PASSWORD, or printed in the log if unset)
+docker compose up rstudio
+
 # Refresh the image
 docker compose pull
 ```
@@ -377,9 +457,11 @@ image built on it (`gdal-r-python-extras`, `gdal-r-python-extras-rust`,
 `gdal-r-mesh` and `gdal-conda` have no notebook server, so the `jupyter`
 service fails to start with those.
 
-RStudio Server is not in any image. `jupyter-rsession-proxy` is installed, but
-it only launches an RStudio Server that is already present, so it does nothing
-here.
+RStudio Server is in `gdal-r-rstudio` only (see
+[gdal-r-rstudio](#gdal-r-rstudio)); use the Compose `rstudio` service for it.
+`jupyter-rsession-proxy` is installed in the Jupyter images, but it only
+launches an RStudio Server that is already present, so it does nothing in
+them.
 
 ## Reusable workflow for package CI
 
