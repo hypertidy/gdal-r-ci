@@ -33,6 +33,12 @@ The two stores differ in a way that matters for these routes:
 
 Timings are from a single run over the network from one machine and will vary between runs; read them as rough relative costs, not benchmarks.
 
+## Coming from Jupyter notebooks
+
+A Quarto document (`.qmd`) is a notebook in plain text: Markdown prose with code cells, like the cells of a Jupyter notebook, but stored as a text file that diffs cleanly and holds no outputs. Edit it in Positron, VS Code or RStudio, which run cells one at a time against a live session as Jupyter does. `quarto render icechunk-readers.qmd` is "restart the kernel and run all": it runs every cell top to bottom in a fresh R session and writes the HTML. To work with it in JupyterLab, `./notebook.sh` writes `icechunk-readers.ipynb`, which runs on the R kernel in the `gdal-r-icechunk` image (inline values in the prose show as code there, not results). The Python routes are in a companion [marimo](https://marimo.io) notebook, `icechunk_readers.py`: a plain Python file whose cells re-run when their inputs change, opened with `marimo edit` or run as a script. `render.sh` runs both, under one run id.
+
+## Running and recording
+
 The report is meant to run in the `ghcr.io/hypertidy/gdal-r-icechunk:dev` image (see `render.sh`), which has every route installed against GDAL master. Each render records where it ran and what it ran (image digest, package commits, GDAL version) and saves its results under `results/<run id>/`. The "Run history" section compares this run with the earlier ones, the first of which is the baseline, so changes in the packages or in GDAL show up over time.
 
 # Setup
@@ -74,8 +80,12 @@ has_zarrs_icechunk
 run_time <- Sys.time()
 image <- Sys.getenv("ICECHUNK_REPORT_IMAGE", "")
 digest <- Sys.getenv("ICECHUNK_REPORT_DIGEST", "")
-run_id <- paste0(format(run_time, "%Y%m%dT%H%M%SZ", tz = "UTC"), "-",
-                 if (nzchar(digest)) substr(sub("^.*sha256:", "", digest), 1, 12) else "local")
+## render.sh sets one run id for the R report and the Python notebook
+run_id <- Sys.getenv("ICECHUNK_REPORT_RUN_ID", "")
+if (!nzchar(run_id)) {
+  run_id <- paste0(format(run_time, "%Y%m%dT%H%M%SZ", tz = "UTC"), "-",
+                   if (nzchar(digest)) substr(sub("^.*sha256:", "", digest), 1, 12) else "local")
+}
 refs_file <- "/opt/gdal-r-icechunk-refs.txt"
 image_refs <- if (file.exists(refs_file)) readLines(refs_file) else character(0)
 
@@ -95,8 +105,9 @@ python_icechunk <- tryCatch(
           stdout = TRUE, stderr = FALSE)[1],
   error = function(e) NA_character_, warning = function(w) NA_character_)
 
+host <- Sys.getenv("ICECHUNK_REPORT_HOST", "local")
 provenance <- list(
-  run_id = run_id,
+  run_id = run_id, host = host,
   run_time = format(run_time, "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
   image = image, digest = digest, image_refs = image_refs,
   gdal = gdal_version()[1], r = R.version.string,
@@ -294,14 +305,20 @@ identical(hy_fill(matrix(as.integer(v), nrow = length(hy_ix))), hy_res[[1]]$data
 
 ```{r}
 #| label: hycom-results
+## checksum and n_missing cover the first 5 steps, which every route reads in
+## both languages, so R and Python results can be compared across runs
+n_check <- 5
 summarise_runs <- function(res, store, compare = identical) {
   ref <- res[[1]]$data
   do.call(rbind, lapply(names(res), function(nm) {
     r <- res[[nm]]
-    data.frame(store = store, route = nm, steps_run = r$steps,
+    first <- unlist(r$data[seq_len(n_check)])
+    data.frame(store = store, route = nm, language = "R", steps_run = r$steps,
                seconds_22_steps = round(r$sec / r$steps * 22, 1),
                seconds_per_step = round(r$sec / r$steps, 2),
-               same_as_first = isTRUE(compare(r$data, ref[seq_len(r$steps)])))
+               same_as_first = isTRUE(compare(r$data, ref[seq_len(r$steps)])),
+               checksum = sum(as.numeric(first), na.rm = TRUE),
+               n_missing = sum(is.na(first)))
   }))
 }
 hy_tab <- summarise_runs(hy_res, "HYCOM")
@@ -513,15 +530,50 @@ For HYCOM, GDAL downloaded `{r} round(gdal_mb[["HYCOM"]], 1)` MB of source file 
 
 For ERA5, GDAL downloaded `{r} round(gdal_mb[["ERA5"]], 2)` MB of chunk data per step in `{r} gdal_req[["ERA5"]]` requests, about the same as the `{r} round(era_chunk_mb, 2)` MB compressed chunk the Rust readers fetch. Here the bytes are the same, so the difference in time per step comes from how the requests are made. The counts above show two requests per object: a size request, then the read. A likely further factor, not measured here, is that Icechunk's Rust storage layer can split a large read into concurrent range requests.
 
+# R and Python together
+
+`render.sh` runs the Python notebook (`icechunk_readers.py`) first, under the same run id, and it writes `timings-python.csv` next to this report's results. Its routes are Python icechunk + zarr, xarray, and GDAL through the osgeo bindings. The `checksum` (the sum of the box values over the first 5 steps, fill values excluded) and `n_missing` columns compare values across languages: every route should match the first R route for its store.
+
+```{r}
+#| label: python-results
+results_dir <- Sys.getenv("ICECHUNK_REPORT_RESULTS", "results")
+py_file <- file.path(results_dir, run_id, "timings-python.csv")
+has_python <- file.exists(py_file)
+both <- timings
+if (has_python) {
+  py_tab <- read.csv(py_file)
+  py_tab$run_id <- NULL
+  both <- rbind(timings, py_tab[, names(timings)])
+}
+## does each route return the same values as the first R route of its store?
+ref_rows <- both[both$language == "R", ][!duplicated(both$store[both$language == "R"]), ]
+both$matches_r <- mapply(function(st, cs, nm) {
+  ref <- ref_rows[ref_rows$store == st, ]
+  isTRUE(all.equal(cs, ref$checksum, tolerance = 1e-9)) && nm == ref$n_missing
+}, both$store, both$checksum, both$n_missing)
+both[, c("store", "route", "language", "seconds_per_step", "checksum", "n_missing", "matches_r")]
+```
+
+`{r} if (has_python) paste0("The Python notebook ran under this run id; ", sum(both$language == "Python"), " Python routes are included, and ", if (all(both$matches_r)) "every route in both languages returned the same values." else "not every route returned the same values; see the matches_r column.") else "No Python results were found for this run id (they are written by icechunk_readers.py when run through render.sh), so only the R routes are shown."`
+
+```{r}
+#| label: fig-both-languages
+#| fig-cap: "Seconds per time step for each route, R and Python"
+ggplot(both, aes(seconds_per_step, reorder(route, seconds_per_step), shape = language)) +
+  geom_point() +
+  facet_wrap(~store, ncol = 1, scales = "free_y") +
+  labs(x = "seconds per time step", y = NULL, shape = NULL)
+```
+
 # Results of this run
 
 The timings, the GDAL network counts and the provenance are written to `results/<run id>/`. Renders through `render.sh` (in the image) save them; a local render saves them only if `ICECHUNK_REPORT_SAVE=true`, so trial renders do not enter the history.
 
 ```{r}
 #| label: save-results
-results_dir <- Sys.getenv("ICECHUNK_REPORT_RESULTS", "results")
 save_results <- nzchar(digest) || identical(Sys.getenv("ICECHUNK_REPORT_SAVE"), "true")
 timings$run_id <- run_id
+timings$host <- host
 if (save_results) {
   run_dir <- file.path(results_dir, run_id)
   dir.create(run_dir, recursive = TRUE, showWarnings = FALSE)
@@ -541,9 +593,21 @@ if (save_results) {
 #| label: history
 run_dirs <- list.dirs(results_dir, recursive = FALSE)
 run_dirs <- run_dirs[file.exists(file.path(run_dirs, "timings.csv"))]
+## R (timings.csv) and Python (timings-python.csv) results of every run;
+## columns added later are filled with NA for older runs
+cols <- c("store", "route", "language", "steps_run", "seconds_22_steps",
+          "seconds_per_step", "same_as_first", "checksum", "n_missing", "run_id", "host")
+read_timings <- function(f) {
+  x <- read.csv(f)
+  for (m in setdiff(cols, names(x))) x[[m]] <- NA
+  if (all(is.na(x$language))) x$language <- if (grepl("python", basename(f))) "Python" else "R"
+  x$host[is.na(x$host)] <- "unrecorded"
+  x[, cols]
+}
+timing_files <- unlist(lapply(run_dirs, list.files, pattern = "^timings.*\\.csv$", full.names = TRUE))
 history <- do.call(rbind, c(
-  lapply(run_dirs, function(d) read.csv(file.path(d, "timings.csv"))),
-  if (!save_results) list(timings) else NULL
+  lapply(timing_files, read_timings),
+  if (!save_results) list(timings[, cols]) else NULL
 ))
 history$run_time <- as.POSIXct(substr(history$run_id, 1, 16), format = "%Y%m%dT%H%M%S", tz = "UTC")
 n_runs <- length(unique(history$run_id))
@@ -566,12 +630,12 @@ aggregate(same_as_first ~ run_id, data = history, FUN = all)
 
 ```{r}
 #| label: fig-history
-#| fig-cap: "Seconds per time step for each route, by run"
+#| fig-cap: "Seconds per time step for each route, by run; the point shape shows where the run happened"
 ggplot(history, aes(run_time, seconds_per_step, colour = route)) +
-  geom_point() +
+  geom_point(aes(shape = host)) +
   geom_line() +
   facet_wrap(~store, ncol = 1, scales = "free_y") +
-  labs(x = "run (UTC)", y = "seconds per time step", colour = NULL)
+  labs(x = "run (UTC)", y = "seconds per time step", colour = NULL, shape = "host")
 ```
 
 Package commits and GDAL version for each recorded run:

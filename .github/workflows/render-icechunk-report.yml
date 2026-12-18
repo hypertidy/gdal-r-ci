@@ -1,0 +1,139 @@
+# Render the Icechunk readers report and record the run
+#
+# Runs icechunk-report/render.sh in ghcr.io/hypertidy/gdal-r-icechunk:dev
+# after each successful (non pull request) build of that image, and on
+# demand. The new results/<run id>/ and published/ pages are committed to
+# main, and report.yml is then started (workflow_dispatch) to rebuild the
+# site: a push made with GITHUB_TOKEN does not trigger other workflows, but
+# a dispatch does. Skipped runs do not start it.
+#
+# The image workflow runs daily whether or not anything changed, so a run
+# is skipped when the image digest already has a recorded run (the run id
+# ends with the first 12 characters of the digest). Use workflow_dispatch
+# with force=true to record another run of the same image.
+#
+# Runs are labelled host=github-actions: timings from GitHub's runners are
+# not comparable with runs made elsewhere, and the report's run history
+# shows the host of each run.
+
+name: Render icechunk report
+
+on:
+  workflow_run:
+    workflows: ["Build gdal-r-icechunk"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Record a run even if this image digest already has one'
+        required: false
+        default: 'false'
+        type: choice
+        options: ['false', 'true']
+
+concurrency:
+  group: icechunk-report
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/hypertidy/gdal-r-icechunk:dev
+
+jobs:
+  render:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event != 'pull_request')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write   # commit the run to main
+      packages: read    # pull the image if the package is private
+      actions: write    # start report.yml
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost || true
+          df -h /
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull the image; is this digest already recorded?
+        id: check
+        run: |
+          docker pull -q "$IMAGE"
+          DIGEST=$(docker inspect "$IMAGE" --format '{{index .RepoDigests 0}}')
+          SHORT=$(printf '%s' "${DIGEST##*sha256:}" | cut -c1-12)
+          echo "digest=${DIGEST}" >> "$GITHUB_OUTPUT"
+          if [ "${{ inputs.force }}" != "true" ] && \
+             compgen -G "icechunk-report/results/*-${SHORT}" > /dev/null; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "A run of ${DIGEST} is already recorded; skipping."
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Render (R report and Python notebook)
+        if: steps.check.outputs.skip != 'true'
+        env:
+          PULL: 'false'
+          ICECHUNK_REPORT_HOST: github-actions
+        run: ./icechunk-report/render.sh
+
+      - name: Commit the run
+        id: commit
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          run_dir=$(ls -1d icechunk-report/results/*/ | tail -1)
+          run_id=$(basename "$run_dir")
+          echo "run_id=${run_id}" >> "$GITHUB_OUTPUT"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add icechunk-report/results icechunk-report/published
+          git commit -q -m "icechunk-report: run ${run_id}" \
+            -m "Image ${{ steps.check.outputs.digest }}, rendered by ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          for i in 1 2 3; do
+            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
+            sleep $((i * 10))
+          done
+          echo "::error::could not push the run to main"
+          exit 1
+
+      - name: Rebuild the site
+        if: steps.commit.outputs.run_id != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run report.yml --ref main -R "$GITHUB_REPOSITORY"
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "## Icechunk report"
+            echo "Image: \`${{ steps.check.outputs.digest }}\`"
+            if [ "${{ steps.check.outputs.skip }}" = "true" ]; then
+              echo ""
+              echo "This digest already has a recorded run; nothing rendered."
+            elif [ -n "${{ steps.commit.outputs.run_id }}" ]; then
+              d="icechunk-report/results/${{ steps.commit.outputs.run_id }}"
+              echo "Run: \`${{ steps.commit.outputs.run_id }}\`"
+              for f in timings.csv timings-python.csv; do
+                [ -f "$d/$f" ] || continue
+                echo ""
+                echo "### $f"
+                echo '```'
+                cut -d, -f1-2,5-7 "$d/$f"
+                echo '```'
+              done
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
