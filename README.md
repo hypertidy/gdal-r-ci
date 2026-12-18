@@ -26,6 +26,7 @@ and `:dev` (GDAL HEAD) variants; the others publish `:latest` only.
 | `ghcr.io/hypertidy/gdal-r-esmf` | gdal-r-python-extras-rust + ESMF 8.9.1 (ESMF_RegridWeightGen), ESMPy, xESMF, TempestRemap | Regridding oracles |
 | `ghcr.io/hypertidy/gdal-r-mesh` | gdal-r-full + wk (surface types), wkpool, cdtr, laridae, decido, RTriangle, SFCGAL + sfcgal, rgl, silicate, quadmesh, polymer | Meshes and triangulation |
 | `ghcr.io/hypertidy/gdal-r-rstudio` | gdal-r-python-extras + RStudio Server on port 8787 | Browser IDE, local or on a LAN |
+| `ghcr.io/hypertidy/gdal-r-icechunk` | gdal-r-python:dev + icechunk-r, tabularberg, pizzarr (IcechunkStore), zarr, with GDAL master's Icechunk driver (`:dev` only) | Icechunk from R, Python and GDAL |
 
 ```
 gdal-system  →  gdal-r  →  gdal-r-full  →  gdal-r-python  →  gdal-r-python-extras  →  gdal-r-python-extras-rust
@@ -33,7 +34,8 @@ gdal-system  →  gdal-r  →  gdal-r-full  →  gdal-r-python  →  gdal-r-pyth
 
 `gdal-r-mesh` is a side branch off `gdal-r-full:latest`; `gdal-r-esmf` is a
 leaf off `gdal-r-python-extras-rust:latest`; `gdal-r-rstudio` is a leaf off
-`gdal-r-python-extras:latest`.
+`gdal-r-python-extras:latest`; `gdal-r-icechunk` is a dev-only leaf off
+`gdal-r-python:dev`.
 
 The `:dev` variants track GDAL HEAD + latest released PROJ/GEOS, rebuilt daily —
 these are the canary. The `:latest` variants track the latest releases of all
@@ -230,6 +232,44 @@ under `[wsl2]` in `%UserProfile%\.wslconfig`, then `wsl --shutdown`) or
 forward the port with `netsh interface portproxy`, and allow TCP 8787 inbound
 in the Windows firewall. A managed laptop may block one or more of these.
 RStudio Server here speaks plain HTTP, so keep it to a trusted network.
+
+### gdal-r-icechunk
+
+A dev-only leaf off `gdal-r-python:dev` for [Icechunk](https://icechunk.io)
+work ([`docker/Dockerfile.gdal-r-icechunk`](docker/Dockerfile.gdal-r-icechunk)).
+It is on the GDAL master side because GDAL's read-only Icechunk driver
+(`ICECHUNK:` prefix, multidimensional and classic raster) is new in 3.14.
+The packages are in [`config/r-packages-icechunk.txt`](config/r-packages-icechunk.txt):
+
+- `icechunk` (icechunk-r), the R package in the Icechunk repository
+  (earth-mover/icechunk, `icechunk-r/` subdirectory)
+- `tabularberg`: Icechunk as tables (DBI), byte references, virtual chunks
+- `pizzarr` with `IcechunkStore`, built with `PIZZARR_FEATURES=s3,gcs,icechunk`
+- `zarr`, the R-native Zarr reader
+
+From the base it already has gdalraster (firelab/gdalraster main, with the
+multidimensional API), reticulate, and Python `icechunk` and `zarr` in
+`/opt/gdal-py`, so the same repository can be opened from R, GDAL and
+Python in one container.
+
+Several entries are development branches. The image follows the `:dev`
+cascade and also rebuilds daily on the current `gdal-r-python:dev`. The build
+workflow resolves each branch to a commit and passes the list in as a build
+arg, so a daily build reinstalls the packages only when the base image or a
+branch has moved. The list is kept in the image at
+`/opt/gdal-r-icechunk-refs.txt`; pin a digest when you need it fixed.
+
+The build runs [`scripts/smoke-icechunk.R`](scripts/smoke-icechunk.R): a
+repository written by icechunk-r (branch `main`, tag `v1`) and by tabularberg
+(branch `tb`), read back by icechunk-r, tabularberg, pizzarr's
+`IcechunkStore`, GDAL (`gdalraster::mdim_read()`) and Python icechunk, each
+of which must return the array that was written. `icechunk` and `pizzarr`
+both export a class named `IcechunkStore`, so attach at most one of them or
+use `::`.
+
+```bash
+docker run --rm -ti ghcr.io/hypertidy/gdal-r-icechunk:dev
+```
 
 ## gdal-conda
 

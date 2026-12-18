@@ -1,0 +1,76 @@
+# syntax=docker/dockerfile:1.7
+# ghcr.io/hypertidy/gdal-r-icechunk:dev
+#
+# Icechunk layer on top of gdal-r-python:dev (GDAL master, with its
+# Icechunk driver): the R bindings to Icechunk side by side with every other
+# way into an Icechunk repository from R and Python.
+#
+#   icechunk     icechunk-r, the R package in the Icechunk repository
+#   tabularberg  Icechunk as tables (DBI), byte references, virtual chunks
+#   pizzarr      with IcechunkStore (zarrs backend, icechunk feature)
+#   zarr         R-native Zarr reader
+#
+# The base already has gdalraster (firelab/gdalraster main, multidim API),
+# reticulate pinned to /opt/gdal-py, and Python icechunk + zarr there.
+# Package list: config/r-packages-icechunk.txt.
+#
+# Dev-only leaf: there is no :latest. It follows the :dev cascade (GDAL
+# master) and also rebuilds daily on the current gdal-r-python:dev, so the
+# development branches it installs are picked up as they move. Pin a digest
+# if you need it fixed.
+
+ARG BASE_IMAGE=ghcr.io/hypertidy/gdal-r-python:dev
+FROM ${BASE_IMAGE}
+
+LABEL org.opencontainers.image.source="https://github.com/hypertidy/gdal-r-ci"
+LABEL org.opencontainers.image.description="gdal-r-python:dev + Icechunk from R: icechunk-r, tabularberg, pizzarr (IcechunkStore), zarr, with GDAL master's Icechunk driver"
+LABEL org.opencontainers.image.documentation="https://github.com/hypertidy/gdal-r-ci#gdal-r-icechunk"
+
+# -- Rust --------------------------------------------------------------------
+# icechunk-r and pizzarr's icechunk feature need rustc >= 1.95. The base
+# installs whatever stable was current when it was built; update it only if
+# it is older than that, so a fresh base does not grow a second toolchain.
+RUN if rustc --version | awk '{ split($2, a, "."); exit !(a[1]*100 + a[2] < 195) }'; then \
+        rustup toolchain install stable --profile minimal && rustup default stable; \
+    fi \
+ && rustc --version \
+ && rustc --version | awk '{ split($2, a, "."); if (a[1]*100 + a[2] < 195) exit 1 }'
+
+COPY scripts/install-icechunk.R      /opt/scripts/install-icechunk.R
+COPY scripts/smoke-icechunk.R        /opt/scripts/smoke-icechunk.R
+COPY scripts/strip-r-libs.sh         /opt/scripts/strip-r-libs.sh
+COPY config/r-packages-icechunk.txt  /tmp/r-packages-icechunk.txt
+
+# PKG_REFS is the list of GitHub refs resolved to commits by the build
+# workflow (owner/repo@ref=sha ...). It busts the layer cache whenever one of
+# the branches moves, and is kept in the image as a record.
+#
+# The icechunk crate is compiled three times (pizzarr, tabularberg,
+# icechunk-r); that is most of this layer's build time. The cargo registry is
+# a cache mount, so crates are downloaded once. GITHUB_PAT is passed as a
+# secret so remotes is not rate limited.
+ARG PKG_REFS="unresolved"
+ENV PIZZARR_FEATURES=s3,gcs,icechunk
+RUN --mount=type=secret,id=github_pat,required=false \
+    --mount=type=cache,target=/opt/cargo/registry \
+    --mount=type=cache,target=/opt/cargo/git \
+    if [ -s /run/secrets/github_pat ]; then export GITHUB_PAT="$(cat /run/secrets/github_pat)"; fi \
+ && printf '%s\n' ${PKG_REFS} > /opt/gdal-r-icechunk-refs.txt \
+ && touch /tmp/r-stamp \
+ && NOT_CRAN=true Rscript /opt/scripts/install-icechunk.R \
+ && bash /opt/scripts/strip-r-libs.sh /tmp/r-stamp
+
+RUN Rscript /opt/scripts/smoke-icechunk.R
+
+RUN { \
+        echo "-- ghcr.io/hypertidy/gdal-r-icechunk --" ; \
+        echo "GDAL $(gdal-config --version)   PROJ $(pkg-config --modversion proj)   GEOS $(geos-config --version)" ; \
+        echo "R    $(R --version 2>/dev/null | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')   $(rustc --version)" ; \
+        echo "Icechunk: icechunk-r, tabularberg, pizzarr (IcechunkStore), zarr, GDAL Icechunk driver, Python icechunk" ; \
+        echo "Built from: /opt/gdal-r-icechunk-refs.txt" ; \
+        echo "" ; \
+        echo "Docs: https://github.com/hypertidy/gdal-r-ci#gdal-r-icechunk" ; \
+    } > /etc/gdal-r-ci-motd
+
+WORKDIR /workspace
+CMD ["bash"]
