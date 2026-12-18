@@ -11,3 +11,8 @@ README.html
 __pycache__/
 *.pyc
 conda/.pixi/
+
+# icechunk-report render output
+icechunk-report/_output/
+icechunk-report/*_files/
+icechunk-report/*.html

@@ -1,0 +1,600 @@
+---
+title: "Six ways into an Icechunk repository from R: HYCOM and ERA5"
+---
+
+::: {.callout-note}
+This report was generated using AI under general human direction. At the time of generation, the contents have not been comprehensively reviewed by a human analyst.
+
+<!--
+To indicate human review: Delete the line above about contents not being reviewed, and replace this comment with:
+The contents have been reviewed and validated by [Your Name], [Your Role] on [Date].
+-->
+:::
+
+# Introduction
+
+This report reads the same small region out of two public Icechunk repositories through every route available from R, checks that the routes return the same values, and times them. It is a companion to `bering-sea-tabularberg.qmd`, and uses the same workload: the snow crab box on the eastern Bering Sea shelf (57 to 61 N, 165 to 173 W), at 12Z on 15 July of each year from 1994 to 2015, one time step per year.
+
+The routes:
+
+| Route | What moves the bytes | What decodes them |
+|---|---|---|
+| tabularberg, raw | tabularberg (`ic_get()`, optionally a byte range) | `readBin()`, `memDecompress()` |
+| icechunk-r, raw | icechunk-r (`store$get()`) | `readBin()`, `memDecompress()` |
+| tabularberg + pizzarr | tabularberg (`ic_pizzarr_store()`) | pizzarr's R decoder |
+| icechunk-r + pizzarr | icechunk-r (`as_pizzarr_store()`) | pizzarr's R decoder |
+| pizzarr zarrs | pizzarr's own `IcechunkStore` (Rust icechunk + zarrs) | zarrs |
+| GDAL | GDAL's Icechunk driver, via gdalraster | GDAL |
+
+The two stores differ in a way that matters for these routes:
+
+- **HYCOM GOFS 3.1 reanalysis** is a *virtual* store: each chunk is a reference to an uncompressed level inside a NetCDF file on AWS, served over HTTPS.
+- **ERA5 WeatherBench2** stores *native* chunks: each chunk is one zstd-compressed global field, held in the repository itself.
+
+Timings are from a single run over the network from one machine and will vary between runs; read them as rough relative costs, not benchmarks.
+
+The report is meant to run in the `ghcr.io/hypertidy/gdal-r-icechunk:dev` image (see `render.sh`), which has every route installed against GDAL master. Each render records where it ran and what it ran (image digest, package commits, GDAL version) and saves its results under `results/<run id>/`. The "Run history" section compares this run with the earlier ones, the first of which is the baseline, so changes in the packages or in GDAL show up over time.
+
+# Setup
+
+```{r}
+#| label: load-packages
+library(tabularberg)
+library(gdalraster)
+library(ggplot2)
+# icechunk (icechunk-r) and pizzarr are used with `::` and not attached:
+# both export a class named IcechunkStore.
+```
+
+```{r}
+#| label: helpers
+## Zarr v3 chunk key for a chunk index (0-based), from the array metadata
+chunk_key <- function(name, m, idx) {
+  enc <- m$chunk_key_encoding
+  sep <- enc$configuration$separator %||% (if (identical(enc$name, "v2")) "." else "/")
+  if (identical(enc$name, "v2")) paste0(name, "/", paste(idx, collapse = sep))
+  else paste0(name, "/c", sep, paste(idx, collapse = sep))
+}
+## run a reader over a set of time indices, timing the whole loop
+run_series <- function(f, its) {
+  sec <- system.time(data <- lapply(its, f))[["elapsed"]]
+  list(sec = sec, steps = length(its), data = data)
+}
+## pizzarr's zarrs IcechunkStore needs the opt-in "icechunk" build feature
+has_zarrs_icechunk <- "icechunk" %in% pizzarr::pizzarr_compiled_features()
+has_zarrs_icechunk
+```
+
+## Provenance
+
+`render.sh` passes the image name and digest in as environment variables; the image itself records the commits its GitHub packages were installed from.
+
+```{r}
+#| label: provenance
+run_time <- Sys.time()
+image <- Sys.getenv("ICECHUNK_REPORT_IMAGE", "")
+digest <- Sys.getenv("ICECHUNK_REPORT_DIGEST", "")
+run_id <- paste0(format(run_time, "%Y%m%dT%H%M%SZ", tz = "UTC"), "-",
+                 if (nzchar(digest)) substr(sub("^.*sha256:", "", digest), 1, 12) else "local")
+refs_file <- "/opt/gdal-r-icechunk-refs.txt"
+image_refs <- if (file.exists(refs_file)) readLines(refs_file) else character(0)
+
+pkg_info <- function(p) {
+  d <- utils::packageDescription(p)
+  data.frame(
+    package = p, version = d$Version,
+    source = if (!is.null(d$RemoteSha))
+      paste0(d$RemoteUsername %||% "", "/", d$RemoteRepo %||% "", "@", d$RemoteRef %||% "HEAD")
+    else d$Repository %||% "local",
+    commit = substr(d$RemoteSha %||% NA_character_, 1, 7)
+  )
+}
+packages <- do.call(rbind, lapply(c("tabularberg", "icechunk", "pizzarr", "gdalraster", "zarr"), pkg_info))
+python_icechunk <- tryCatch(
+  system2("python3", c("-c", shQuote("import icechunk; print(icechunk.__version__)")),
+          stdout = TRUE, stderr = FALSE)[1],
+  error = function(e) NA_character_, warning = function(w) NA_character_)
+
+provenance <- list(
+  run_id = run_id,
+  run_time = format(run_time, "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
+  image = image, digest = digest, image_refs = image_refs,
+  gdal = gdal_version()[1], r = R.version.string,
+  python_icechunk = python_icechunk,
+  pizzarr_zarrs_icechunk = has_zarrs_icechunk,
+  packages = packages
+)
+c(run_id = run_id,
+  image = if (nzchar(image)) image else "(local render, not in the image)",
+  digest = if (nzchar(digest)) digest else "(none)",
+  gdal = provenance$gdal, python_icechunk = python_icechunk)
+packages
+image_refs
+```
+
+`r if (!has_zarrs_icechunk) "This pizzarr build does not include the \"icechunk\" feature, so the pizzarr zarrs route is skipped below. Install pizzarr with PIZZARR_FEATURES=s3,gcs,icechunk (rustc >= 1.95) to include it." else "This pizzarr build includes the \"icechunk\" feature, so the pizzarr zarrs route is included."`
+
+# HYCOM: virtual, uncompressed chunks
+
+## Open the store
+
+```{r}
+#| label: hycom-open
+hy_url <- "https://data.source.coop/ocean-icechunks/hycom/hycom-gofs-3pt1-reanalysis"
+hy_repo <- ic_repo_open(hy_url, authorize = "https://")
+ic_repo_containers(hy_repo)
+hy_s <- ic_session_readonly(hy_repo, tag = "v1")
+
+hy_json <- function(key) jsonlite::fromJSON(rawToChar(ic_get(hy_s, key)), simplifyVector = FALSE)
+hy_meta <- hy_json("water_temp_bottom/zarr.json")
+str(hy_meta[c("shape", "data_type", "fill_value")])
+str(hy_meta$codecs)
+```
+
+The bottom temperature array is Int16, one uncompressed (lat, lon) level per chunk, and **big-endian** (the `bytes` codec), which raw readers have to respect.
+
+```{r}
+#| label: hycom-coords
+read_coord <- function(name) {
+  m <- hy_json(paste0(name, "/zarr.json"))
+  bytes <- ic_get(hy_s, chunk_key(name, m, 0))
+  if (any(vapply(m$codecs, function(c) c$name == "zstd", logical(1)))) bytes <- memDecompress(bytes, "zstd")
+  n <- m$shape[[1]]
+  switch(m$data_type,
+         float64 = readBin(bytes, "double", n, size = 8),
+         float32 = readBin(bytes, "double", n, size = 4),
+         int16   = readBin(bytes, "integer", n, size = 2))
+}
+hy_lat <- read_coord("lat")
+hy_lon <- read_coord("lon")
+hy_time <- as.POSIXct(read_coord("time") * 3600, origin = "2000-01-01", tz = "UTC")
+hy_tau <- read_coord("tau")
+
+analyses <- which(!is.na(hy_tau) & hy_tau == 0)
+years <- 1994:2015
+hy_its <- vapply(years, function(y) {
+  target <- as.POSIXct(sprintf("%d-07-15 12:00", y), tz = "UTC")
+  analyses[which.min(abs(as.numeric(difftime(hy_time[analyses], target, units = "hours"))))]
+}, numeric(1))
+hy_iy <- which(hy_lat >= 57 & hy_lat <= 61)
+hy_ix <- which(hy_lon >= -173 & hy_lon <= -165)
+hy_nlon <- length(hy_lon)
+c(lat_rows = length(hy_iy), lon_cols = length(hy_ix), steps = length(hy_its))
+```
+
+## Readers
+
+Each reader returns the box for one time index as an integer `[lon, lat]` matrix, with the fill value (-30000) as `NA`.
+
+```{r}
+#| label: hycom-readers
+hy_fill <- function(m) { m[m == -30000L] <- NA; m }
+
+## tabularberg, raw: only the whole latitude rows covering the box, as a byte
+## range inside the uncompressed chunk
+hy_tb_range <- function(it) {
+  raw <- ic_get(hy_s, chunk_key("water_temp_bottom", hy_meta, c(it - 1, 0, 0)),
+                offset = (min(hy_iy) - 1) * hy_nlon * 2,
+                length = length(hy_iy) * hy_nlon * 2)
+  v <- readBin(raw, "integer", length(hy_iy) * hy_nlon, size = 2, endian = "big")
+  hy_fill(matrix(v, nrow = hy_nlon)[hy_ix, ])
+}
+
+hy_sel <- function(it) list(pizzarr::slice(it, it),
+                            pizzarr::slice(min(hy_iy), max(hy_iy)),
+                            pizzarr::slice(min(hy_ix), max(hy_ix)))
+
+## tabularberg + pizzarr's R decoder
+hy_pz_tb <- pizzarr::zarr_open_array(ic_pizzarr_store(hy_s), path = "water_temp_bottom", mode = "r")
+hy_tb_pizzarr <- function(it) hy_fill(t(drop(hy_pz_tb$get_item(hy_sel(it))$data)))
+
+## GDAL connection strings point at the repository's `repo` file: some
+## GDAL 3.14 development builds do not resolve a bare /vsicurl/ directory
+## ("too small file").
+## GDAL: does this build accept the store's virtual chunk timestamps as-is?
+## (see "GDAL and the last-modified check" below)
+hy_dsn_plain <- paste0("ICECHUNK:/vsicurl/", hy_url, "/repo?tag=v1")
+hy_ts_test <- tryCatch(
+  mdim_read(hy_dsn_plain, "water_temp_bottom",
+            start = c(hy_its[17] - 1, min(hy_iy) - 1, min(hy_ix) - 1),
+            count = c(1, length(hy_iy), length(hy_ix))),
+  error = function(e) e
+)
+hy_gdal_ts_ok <- !inherits(hy_ts_test, "error")
+hy_gdal_ts_ok
+## one dataset handle for the whole series
+hy_dsn <- if (hy_gdal_ts_ok) hy_dsn_plain else paste0(hy_dsn_plain, "&ignore-timestamp-etag=yes")
+hy_gdal_open <- system.time({
+  hy_gds <- new(GDALMultiDimRaster, hy_dsn)
+  hy_garr <- hy_gds$openMDArray("/water_temp_bottom")
+})[["elapsed"]]
+hy_gdal <- function(it) {
+  v <- hy_garr$read(c(it - 1, min(hy_iy) - 1, min(hy_ix) - 1),
+                    c(1, length(hy_iy), length(hy_ix)), NULL)
+  hy_fill(matrix(as.integer(v), nrow = length(hy_ix)))
+}
+```
+
+```{r}
+#| label: hycom-zarrs-reader
+#| eval: !expr has_zarrs_icechunk
+## pizzarr zarrs: authorize the repository's virtual chunk container
+hy_vcc <- list("https://hycom-gofs-3pt1-reanalysis.s3.us-west-2.amazonaws.com/" = list())
+hy_pz_zarrs <- pizzarr::zarr_open_array(
+  pizzarr::IcechunkStore$new(hy_url, tag = "v1", virtual_chunk_containers = hy_vcc),
+  path = "water_temp_bottom", mode = "r")
+hy_zarrs <- function(it) hy_fill(t(drop(hy_pz_zarrs$get_item(hy_sel(it))$data)))
+```
+
+## icechunk-r and virtual chunks
+
+icechunk-r has no HTTP storage, but Source Coop is also an S3-compatible endpoint (it needs path-style addressing). The repository opens and native metadata reads work. When this report was written, reading a virtual chunk did not, which matched the package's README (virtual chunk references were listed as not supported yet); the cell below records what happens now.
+
+```{r}
+#| label: hycom-icechunk-r
+hy_ic_repo <- icechunk::open_repository(icechunk::s3_storage(
+  bucket = "ocean-icechunks", prefix = "hycom/hycom-gofs-3pt1-reanalysis",
+  endpoint_url = "https://data.source.coop", region = "us-west-2",
+  anonymous = TRUE, force_path_style = TRUE))
+hy_ic_store <- hy_ic_repo$readonly_session(tag = "v1")$store
+## native metadata: works
+nchar(rawToChar(hy_ic_store$get("water_temp_bottom/zarr.json")))
+## a virtual chunk
+hy_ic_virtual <- tryCatch(
+  hy_ic_store$get(chunk_key("water_temp_bottom", hy_meta, c(hy_its[1] - 1, 0, 0)), offset = 0, length = 2),
+  error = function(e) e
+)
+hy_ic_virtual_ok <- !inherits(hy_ic_virtual, "error")
+if (hy_ic_virtual_ok) hy_ic_virtual else conditionMessage(hy_ic_virtual)
+```
+
+In this run, icechunk-r `{r} if (hy_ic_virtual_ok) "read the virtual chunk; it could be added as a HYCOM route" else "could not read the virtual chunk, so it is left out of the HYCOM timings"`.
+
+## GDAL and the last-modified check
+
+The repository records, for each virtual chunk, a last-modified time for its source file; a chunk is valid if the file has not been modified since. In this store the recorded times are later than the NetCDF files' own last-modified times, which the Rust readers accept.
+
+GDAL's Icechunk driver at first required the two times to be equal, and refused this store unless `ignore-timestamp-etag=yes` was added to the connection string. That was fixed in GDAL commit d4937553d7 (15 December 2026, issue #15730), which accepts a source file older than the recorded time. The readers above test the GDAL in use: `{r} if (hy_gdal_ts_ok) "this build reads the store without the option, so it is not used" else "this build still refuses the store, so the option is added"`.
+
+```{r}
+#| label: hycom-gdal-timestamp
+if (hy_gdal_ts_ok) {
+  identical(hy_fill(matrix(as.integer(hy_ts_test), nrow = length(hy_ix))), hy_tb_range(hy_its[17]))
+} else {
+  conditionMessage(hy_ts_test)
+}
+```
+
+## Run the series
+
+GDAL is the slowest route here, so it reads the first 5 years only, and its total is scaled to 22 steps in the table. Opening the GDAL dataset once took `{r} round(hy_gdal_open, 1)` seconds.
+
+```{r}
+#| label: hycom-run
+hy_res <- list(
+  "tabularberg, raw (byte range)" = run_series(hy_tb_range, hy_its),
+  "tabularberg + pizzarr"         = run_series(hy_tb_pizzarr, hy_its),
+  "GDAL (persistent handle)"      = run_series(hy_gdal, hy_its[1:5])
+)
+if (has_zarrs_icechunk) hy_res[["pizzarr zarrs"]] <- run_series(hy_zarrs, hy_its)
+```
+
+`mdim_read()` with a file name opens and closes the dataset on every call; one call shows that cost:
+
+```{r}
+#| label: hycom-mdim-read-once
+hy_mdim_read_sec <- system.time(
+  v <- mdim_read(hy_dsn, "water_temp_bottom",
+                 start = c(hy_its[1] - 1, min(hy_iy) - 1, min(hy_ix) - 1),
+                 count = c(1, length(hy_iy), length(hy_ix)))
+)[["elapsed"]]
+hy_mdim_read_sec
+identical(hy_fill(matrix(as.integer(v), nrow = length(hy_ix))), hy_res[[1]]$data[[1]])
+```
+
+```{r}
+#| label: hycom-results
+summarise_runs <- function(res, store, compare = identical) {
+  ref <- res[[1]]$data
+  do.call(rbind, lapply(names(res), function(nm) {
+    r <- res[[nm]]
+    data.frame(store = store, route = nm, steps_run = r$steps,
+               seconds_22_steps = round(r$sec / r$steps * 22, 1),
+               seconds_per_step = round(r$sec / r$steps, 2),
+               same_as_first = isTRUE(compare(r$data, ref[seq_len(r$steps)])))
+  }))
+}
+hy_tab <- summarise_runs(hy_res, "HYCOM")
+hy_tab
+```
+
+The byte-range route reads `{r} round(length(hy_iy) * hy_nlon * 2 / 1e6, 2)` MB per step, the latitude rows covering the box, rather than the `{r} round(length(hy_lat) * hy_nlon * 2 / 1e6, 1)` MB level.
+
+# ERA5 WeatherBench2: native, compressed chunks
+
+## Open the store
+
+```{r}
+#| label: era-open
+era_prefix <- "v1/era5_weatherbench2"
+era_tb_s <- ic_session_readonly(
+  ic_repo_open(ic_storage_s3("icechunk-public-data", era_prefix, region = "us-east-1", anonymous = TRUE)),
+  branch = "main")
+era_ic_repo <- icechunk::open_repository(icechunk::s3_storage(
+  bucket = "icechunk-public-data", prefix = era_prefix, region = "us-east-1", anonymous = TRUE))
+era_ic_s <- era_ic_repo$readonly_session(branch = "main")
+
+era_path <- "1x721x1440/2m_temperature"
+era_meta <- jsonlite::fromJSON(rawToChar(ic_get(era_tb_s, paste0(era_path, "/zarr.json"))),
+                               simplifyVector = FALSE)
+str(era_meta[c("shape", "data_type", "dimension_names")])
+str(era_meta$chunk_grid$configuration$chunk_shape)
+vapply(era_meta$codecs, `[[`, "", "name")
+```
+
+## Coordinates and time steps
+
+```{r}
+#| label: era-coords
+era_g <- pizzarr::zarr_open_group(ic_pizzarr_store(era_tb_s), path = "1x721x1440", mode = "r")
+era_lat <- as.vector(era_g$get_item("latitude")$get_item("...")$data)
+era_lon <- as.vector(era_g$get_item("longitude")$get_item("...")$data)
+c(lat_first = era_lat[1], lat_last = era_lat[length(era_lat)],
+  lon_first = era_lon[1], lon_last = era_lon[length(era_lon)])
+
+## time is hourly from 1959-01-01; 1-based index for 12Z on 15 July
+era_its <- vapply(years, function(y) as.numeric(difftime(
+  as.POSIXct(sprintf("%d-07-15 12:00", y), tz = "UTC"),
+  as.POSIXct("1959-01-01", tz = "UTC"), units = "hours")), 1) + 1
+## check against the stored time coordinate (hours) at the first and last index
+era_time <- era_g$get_item("time")
+vapply(era_its[c(1, 22)], function(i) as.numeric(era_time$get_item(list(pizzarr::slice(i, i)))$data), 1) ==
+  era_its[c(1, 22)] - 1
+
+era_iy <- which(era_lat >= 57 & era_lat <= 61)
+era_ix <- which(era_lon >= 187 & era_lon <= 195)      # 165 to 173 W on 0 to 360
+c(lat_rows = length(era_iy), lon_cols = length(era_ix))
+```
+
+Latitude runs from north to south in this store.
+
+## Readers
+
+Each reader returns the box for one time index as a numeric `[lat, lon]` matrix in kelvin.
+
+```{r}
+#| label: era-readers
+nlat_e <- length(era_lat); nlon_e <- length(era_lon)
+era_key <- function(it) chunk_key(era_path, era_meta, c(it - 1, 0, 0))
+era_box <- function(a) matrix(as.vector(a), nrow = length(era_iy))
+
+## raw: the whole chunk, zstd, little-endian float32, C order
+era_decode <- function(bytes) {
+  v <- readBin(memDecompress(bytes, "zstd"), "double", nlat_e * nlon_e, size = 4, endian = "little")
+  t(matrix(v, nrow = nlon_e)[era_ix, era_iy])
+}
+era_ic_store <- era_ic_s$store
+
+era_sel <- function(it) list(pizzarr::slice(it, it),
+                             pizzarr::slice(min(era_iy), max(era_iy)),
+                             pizzarr::slice(min(era_ix), max(era_ix)))
+era_pz_tb <- pizzarr::zarr_open_array(ic_pizzarr_store(era_tb_s), path = era_path, mode = "r")
+era_pz_ic <- pizzarr::zarr_open_array(icechunk::as_pizzarr_store(era_ic_s), path = era_path, mode = "r")
+
+set_config_option("AWS_NO_SIGN_REQUEST", "YES")
+set_config_option("AWS_REGION", "us-east-1")
+era_gdal_open <- system.time({
+  era_gds <- new(GDALMultiDimRaster,
+                 paste0("ICECHUNK:/vsis3/icechunk-public-data/", era_prefix, "/repo?branch=main"))
+  era_garr <- era_gds$openMDArray(paste0("/", era_path))
+})[["elapsed"]]
+
+era_readers <- list(
+  "tabularberg, raw"      = function(it) era_decode(ic_get(era_tb_s, era_key(it))),
+  "icechunk-r, raw"       = function(it) era_decode(era_ic_store$get(era_key(it))),
+  "tabularberg + pizzarr" = function(it) era_box(era_pz_tb$get_item(era_sel(it))$data),
+  "icechunk-r + pizzarr"  = function(it) era_box(era_pz_ic$get_item(era_sel(it))$data),
+  "GDAL (persistent handle)" = function(it) {
+    v <- era_garr$read(c(it - 1, min(era_iy) - 1, min(era_ix) - 1),
+                       c(1, length(era_iy), length(era_ix)), NULL)
+    t(matrix(v, nrow = length(era_ix)))
+  }
+)
+```
+
+```{r}
+#| label: era-zarrs-reader
+#| eval: !expr has_zarrs_icechunk
+era_pz_zarrs <- pizzarr::zarr_open_array(
+  pizzarr::IcechunkStore$new(paste0("s3://icechunk-public-data/", era_prefix), branch = "main",
+                             storage_options = list(region = "us-east-1", anonymous = TRUE)),
+  path = era_path, mode = "r")
+era_readers[["pizzarr zarrs"]] <- function(it) era_box(era_pz_zarrs$get_item(era_sel(it))$data)
+```
+
+## Run the series
+
+All routes read all 22 steps. Opening the GDAL dataset took `{r} round(era_gdal_open, 1)` seconds.
+
+```{r}
+#| label: era-run
+era_res <- lapply(era_readers, run_series, its = era_its)
+era_tab <- summarise_runs(era_res, "ERA5", compare = function(a, b) isTRUE(all.equal(a, b, check.attributes = FALSE)))
+era_tab
+```
+
+As a sanity check on units, the 2010 box ranges from `{r} round(min(era_res[[1]]$data[[17]]) - 273.15, 1)` to `{r} round(max(era_res[[1]]$data[[17]]) - 273.15, 1)` °C.
+
+# Both stores together
+
+```{r}
+#| label: fig-timings
+#| fig-cap: "Seconds per time step for each route (single run; GDAL on HYCOM from 5 steps)"
+timings <- rbind(hy_tab, era_tab)
+ggplot(timings, aes(seconds_per_step, reorder(route, seconds_per_step))) +
+  geom_point() +
+  facet_wrap(~store, ncol = 1, scales = "free_y") +
+  labs(x = "seconds per time step", y = NULL)
+```
+
+# What GDAL fetches
+
+GDAL can count its own HTTP requests (`CPL_VSIL_NETWORK_STATS_ENABLED`). The script below runs in a separate `python3` process with the osgeo bindings, so a second GDAL library is not loaded into this R session. It opens each store once and reads the box for three time steps, reporting requests and bytes per step, grouped by the kind of object fetched.
+
+```{r}
+#| label: gdal-network-stats
+py_script <- tempfile(fileext = ".py")
+writeLines(r"(
+import json, sys, time
+from osgeo import gdal
+gdal.UseExceptions()
+gdal.SetConfigOption("AWS_NO_SIGN_REQUEST", "YES")
+gdal.SetConfigOption("AWS_REGION", "us-east-1")
+gdal.SetConfigOption("CPL_VSIL_NETWORK_STATS_ENABLED", "YES")
+jobs = json.loads(sys.argv[1])
+
+def kind(f):
+    for k in ("chunks", "manifests", "snapshots"):
+        if "/" + k + "/" in f:
+            return k
+    return "virtual source" if f.endswith(".nc") else "other"
+
+def collect(store, step, secs):
+    d = json.loads(gdal.NetworkStatsGetAsSerializedJSON() or "{}")
+    for h in d.get("handlers", {}).values():
+        for f, v in h.get("files", {}).items():
+            g = v["methods"].get("GET", {"count": 0, "downloaded_bytes": 0})
+            print(json.dumps({"store": store, "step": step, "seconds": round(secs, 2), "kind": kind(f),
+                              "requests": g["count"], "bytes": g.get("downloaded_bytes", 0)}))
+    gdal.NetworkStatsReset()
+
+for j in jobs:
+    gdal.NetworkStatsReset()
+    t0 = time.time()
+    ds = gdal.OpenEx(j["dsn"], gdal.OF_MULTIDIM_RASTER)
+    arr = ds.GetRootGroup().OpenMDArrayFromFullname(j["array"])
+    collect(j["store"], "open", time.time() - t0)
+    for it in j["steps"]:
+        t0 = time.time()
+        arr.ReadAsArray(array_start_idx=[it] + j["start"], count=[1] + j["count"])
+        collect(j["store"], str(it), time.time() - t0)
+)", py_script)
+
+jobs <- list(
+  list(store = "HYCOM", dsn = hy_dsn, array = "/water_temp_bottom",
+       steps = as.list(hy_its[1:3] - 1),
+       start = list(min(hy_iy) - 1, min(hy_ix) - 1), count = list(length(hy_iy), length(hy_ix))),
+  list(store = "ERA5", dsn = paste0("ICECHUNK:/vsis3/icechunk-public-data/", era_prefix, "/repo?branch=main"),
+       array = paste0("/", era_path), steps = as.list(era_its[1:3] - 1),
+       start = list(min(era_iy) - 1, min(era_ix) - 1), count = list(length(era_iy), length(era_ix)))
+)
+py_out <- system2("python3", c(py_script, shQuote(jsonlite::toJSON(jobs, auto_unbox = TRUE))),
+                  stdout = TRUE, stderr = FALSE)
+net <- do.call(rbind, lapply(py_out[startsWith(py_out, "{")], function(l) as.data.frame(jsonlite::fromJSON(l))))
+net_summary <- aggregate(cbind(requests, bytes) ~ store + step + seconds + kind, data = net, FUN = sum)
+net_summary$MB <- round(net_summary$bytes / 1e6, 2)
+net_summary[order(net_summary$store, net_summary$step, net_summary$kind),
+            c("store", "step", "seconds", "kind", "requests", "MB")]
+```
+
+```{r}
+#| label: gdal-bytes-per-step
+net_steps <- subset(net_summary, step != "open" & kind %in% c("chunks", "virtual source"))
+gdal_mb <- tapply(net_steps$MB, net_steps$store, mean)
+gdal_req <- tapply(net_steps$requests, net_steps$store, mean)
+## what the Rust readers fetch for one ERA5 chunk (the compressed object)
+era_chunk_mb <- length(ic_get(era_tb_s, era_key(era_its[1]))) / 1e6
+hy_level_mb <- length(hy_lat) * hy_nlon * 2 / 1e6
+hy_box_mb <- length(hy_iy) * hy_nlon * 2 / 1e6
+c(gdal_mb, era_chunk_mb = era_chunk_mb, hy_level_mb = hy_level_mb, hy_box_rows_mb = hy_box_mb)
+```
+
+For HYCOM, GDAL downloaded `{r} round(gdal_mb[["HYCOM"]], 1)` MB of source file per step in `{r} gdal_req[["HYCOM"]]` requests. The whole level is `{r} round(hy_level_mb, 1)` MB, and the raw tabularberg route reads `{r} round(hy_box_mb, 2)` MB. So the GDAL driver fetches whole uncompressed chunks for a small box, and that accounts for much of its time on this store.
+
+For ERA5, GDAL downloaded `{r} round(gdal_mb[["ERA5"]], 2)` MB of chunk data per step in `{r} gdal_req[["ERA5"]]` requests, about the same as the `{r} round(era_chunk_mb, 2)` MB compressed chunk the Rust readers fetch. Here the bytes are the same, so the difference in time per step comes from how the requests are made. The counts above show two requests per object: a size request, then the read. A likely further factor, not measured here, is that Icechunk's Rust storage layer can split a large read into concurrent range requests.
+
+# Results of this run
+
+The timings, the GDAL network counts and the provenance are written to `results/<run id>/`. Renders through `render.sh` (in the image) save them; a local render saves them only if `ICECHUNK_REPORT_SAVE=true`, so trial renders do not enter the history.
+
+```{r}
+#| label: save-results
+results_dir <- Sys.getenv("ICECHUNK_REPORT_RESULTS", "results")
+save_results <- nzchar(digest) || identical(Sys.getenv("ICECHUNK_REPORT_SAVE"), "true")
+timings$run_id <- run_id
+if (save_results) {
+  run_dir <- file.path(results_dir, run_id)
+  dir.create(run_dir, recursive = TRUE, showWarnings = FALSE)
+  write.csv(timings, file.path(run_dir, "timings.csv"), row.names = FALSE)
+  write.csv(net_summary, file.path(run_dir, "gdal-network.csv"), row.names = FALSE)
+  jsonlite::write_json(provenance, file.path(run_dir, "provenance.json"),
+                       auto_unbox = TRUE, pretty = TRUE)
+  list.files(run_dir)
+} else {
+  "not saved (local render)"
+}
+```
+
+# Run history
+
+```{r}
+#| label: history
+run_dirs <- list.dirs(results_dir, recursive = FALSE)
+run_dirs <- run_dirs[file.exists(file.path(run_dirs, "timings.csv"))]
+history <- do.call(rbind, c(
+  lapply(run_dirs, function(d) read.csv(file.path(d, "timings.csv"))),
+  if (!save_results) list(timings) else NULL
+))
+history$run_time <- as.POSIXct(substr(history$run_id, 1, 16), format = "%Y%m%dT%H%M%S", tz = "UTC")
+n_runs <- length(unique(history$run_id))
+baseline_id <- sort(unique(history$run_id))[1]
+n_runs
+baseline_id
+```
+
+`{r} if (n_runs == 1) "This is the first recorded run, so it is the baseline: the history below has one point per route." else paste0("There are ", n_runs, " recorded runs; the baseline is ", baseline_id, ".")`
+
+```{r}
+#| label: history-table
+wide <- reshape(history[, c("store", "route", "run_id", "seconds_per_step")],
+                idvar = c("store", "route"), timevar = "run_id", direction = "wide")
+names(wide) <- sub("^seconds_per_step\\.", "", names(wide))
+wide
+## did every route still agree with the others, in every run?
+aggregate(same_as_first ~ run_id, data = history, FUN = all)
+```
+
+```{r}
+#| label: fig-history
+#| fig-cap: "Seconds per time step for each route, by run"
+ggplot(history, aes(run_time, seconds_per_step, colour = route)) +
+  geom_point() +
+  geom_line() +
+  facet_wrap(~store, ncol = 1, scales = "free_y") +
+  labs(x = "run (UTC)", y = "seconds per time step", colour = NULL)
+```
+
+Package commits and GDAL version for each recorded run:
+
+```{r}
+#| label: history-packages
+prov_files <- file.path(run_dirs, "provenance.json")
+prov_runs <- lapply(prov_files[file.exists(prov_files)], jsonlite::read_json, simplifyVector = TRUE)
+if (!save_results) prov_runs <- c(prov_runs, list(provenance))
+do.call(rbind, lapply(prov_runs, function(p) {
+  pk <- as.data.frame(p$packages)
+  data.frame(run_id = p$run_id, gdal = p$gdal,
+             t(setNames(ifelse(is.na(pk$commit), pk$version, paste0(pk$version, "@", pk$commit)), pk$package)),
+             check.names = FALSE)
+}))
+```
+
+# Notes
+
+- **Same values everywhere.** `{r} if (all(timings$same_as_first)) "Within each store, every route that ran returned the same box for every step (the same_as_first column)." else "Not every route returned the same box in this run; see the same_as_first column in the tables above."`
+- **icechunk-r and virtual chunks.** `{r} if (hy_ic_virtual_ok) "icechunk-r read a HYCOM virtual chunk in this run, but is not yet included as a HYCOM route." else "icechunk-r reads HYCOM's native metadata but not its virtual chunks, so it appears only in the ERA5 comparison."`
+- **Byte ranges.** Only the raw tabularberg route on HYCOM reads less than a whole chunk; that depends on HYCOM's chunks being uncompressed. On ERA5 every route has to fetch and decompress the whole chunk.
+- **GDAL usage.** Reusing one `GDALMultiDimRaster` handle avoids reopening the store on every read; `mdim_read()` with a file name reopens it each call.
+- **GDAL's timestamp check** refused HYCOM in GDAL builds before commit d4937553d7 unless `ignore-timestamp-etag=yes` was given; `r if (hy_gdal_ts_ok) "the build used here has the fix" else "the build used here does not have the fix"`.
+- **Name clash.** `icechunk` and `pizzarr` both export `IcechunkStore`; attach at most one, or use `::`.
+- **pizzarr zarrs** needs a build with the `icechunk` feature; `r if (has_zarrs_icechunk) "it was included in this run" else "it was skipped in this run"`.
