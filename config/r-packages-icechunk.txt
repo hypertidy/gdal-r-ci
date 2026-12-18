@@ -1,0 +1,30 @@
+# R packages for gdal-r-icechunk, installed in this order on top of
+# gdal-r-python:dev (which already has gdalraster from firelab/gdalraster
+# main, reticulate, a Rust toolchain, and Python icechunk + zarr).
+#
+# name                           CRAN, from source
+# owner/repo or owner/repo@ref   GitHub, via remotes
+# owner/repo/subdir@ref          GitHub, a package in a subdirectory
+# pkg=spec                       the package is called pkg (when the repo or
+#                                subdir name differs from the package name)
+#
+# Entries are required (the build fails if one fails) unless prefixed with
+# "?", which marks them optional: failures are logged and the build goes on.
+#
+# The build workflow resolves each GitHub ref to a commit with git ls-remote
+# and passes the list in as a build arg, so the install layer rebuilds when
+# any of these branches moves, and the image records what it was built from
+# (/opt/gdal-r-icechunk-refs.txt).
+
+# R-native Zarr reader; icechunk-r's as_zarr_store() targets it
+zarr
+# pizzarr with IcechunkStore (zarrs backend, built with
+# PIZZARR_FEATURES=s3,gcs,icechunk in the Dockerfile). IcechunkStore is not
+# on zarr-developers/pizzarr yet; switch when it lands.
+pizzarr=mdsumner/pizzarr@pr197-fast-conversion
+# Icechunk as tables (DBI), byte references, virtual chunks
+hypertidy/tabularberg
+# icechunk-r, the R package inside the Icechunk repository. Only on the
+# stacked PR branches so far; switch to earth-mover/icechunk/icechunk-r
+# (main) when it merges.
+icechunk=earth-mover/icechunk/icechunk-r@icechunk-r/3-ci-docs

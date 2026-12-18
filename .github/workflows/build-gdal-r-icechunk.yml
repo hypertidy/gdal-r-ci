@@ -1,0 +1,125 @@
+# Build and push ghcr.io/hypertidy/gdal-r-icechunk
+#
+# Dev-only leaf off gdal-r-python:dev (GDAL master). Triggered by
+#   - repository_dispatch from build-gdal-r-python on a dev-variant build
+#     (gdal-r-python-dev-updated), so it follows the :dev cascade;
+#   - a daily schedule, which rebuilds on the current gdal-r-python:dev to
+#     pick up the development branches in config/r-packages-icechunk.txt;
+#   - manually, and on pull requests that touch its files (build and smoke
+#     test, no push).
+#
+# Each GitHub entry in the package list is resolved to a commit and the list
+# is passed in as PKG_REFS, so the install layer is rebuilt only when the base
+# image or one of those branches has moved.
+
+name: Build gdal-r-icechunk
+
+on:
+  repository_dispatch:
+    types: [gdal-r-python-dev-updated]
+  schedule:
+    - cron: '17 21 * * *'   # daily 21:17 UTC = 08:17 AEDT
+  workflow_dispatch:
+    inputs:
+      no_cache:
+        description: 'Disable Docker layer cache'
+        required: false
+        default: 'false'
+        type: choice
+        options: ['false', 'true']
+  pull_request:
+    paths:
+      - 'docker/Dockerfile.gdal-r-icechunk'
+      - 'config/r-packages-icechunk.txt'
+      - 'scripts/install-icechunk.R'
+      - 'scripts/smoke-icechunk.R'
+      - '.github/workflows/build-gdal-r-icechunk.yml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  REGISTRY: ghcr.io
+  ORG: hypertidy
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost || true
+          df -h /
+
+      - uses: docker/login-action@v3
+        if: github.event_name != 'pull_request'
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Resolve vars and package refs
+        id: vars
+        run: |
+          NO_CACHE="${{ github.event.client_payload.no_cache || inputs.no_cache || 'false' }}"
+          echo "no_cache=${NO_CACHE}" >> "$GITHUB_OUTPUT"
+
+          # owner/repo[/subdir][@ref] -> owner/repo@ref=sha
+          refs=""
+          while read -r line; do
+            spec="${line#\?}"
+            case "$spec" in *=*) spec="${spec#*=}" ;; esac
+            case "$spec" in */*) ;; *) continue ;; esac
+            repo=$(printf '%s' "${spec%%@*}" | cut -d/ -f1-2)
+            ref=HEAD
+            case "$spec" in *@*) ref="${spec#*@}" ;; esac
+            sha=$(git ls-remote "https://github.com/${repo}" "$ref" | head -1 | cut -f1)
+            if [ -z "$sha" ]; then
+              echo "::error::could not resolve ${repo}@${ref}"
+              exit 1
+            fi
+            refs="${refs} ${repo}@${ref}=${sha}"
+          done < <(grep -v '^[[:space:]]*#' config/r-packages-icechunk.txt | sed '/^[[:space:]]*$/d')
+          echo "pkg_refs=${refs# }" >> "$GITHUB_OUTPUT"
+          printf '%s\n' $refs
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile.gdal-r-icechunk
+          push: ${{ github.event_name != 'pull_request' }}
+          pull: true
+          tags: ${{ env.REGISTRY }}/${{ env.ORG }}/gdal-r-icechunk:dev
+          build-args: |
+            BASE_IMAGE=${{ env.REGISTRY }}/${{ env.ORG }}/gdal-r-python:dev
+            PKG_REFS=${{ steps.vars.outputs.pkg_refs }}
+          secrets: |
+            github_pat=${{ secrets.GITHUB_TOKEN }}
+          no-cache: ${{ steps.vars.outputs.no_cache == 'true' }}
+          cache-from: type=gha,scope=gdal-r-icechunk-dev
+          cache-to: type=gha,mode=max,scope=gdal-r-icechunk-dev
+
+      - name: Summary
+        run: |
+          {
+            echo "## gdal-r-icechunk:dev built"
+            echo "Base: gdal-r-python:dev"
+            echo "Trigger: ${{ github.event_name }}"
+            echo "Pushed: ${{ github.event_name != 'pull_request' }}"
+            echo ""
+            echo "Package refs:"
+            echo '```'
+            printf '%s\n' ${{ steps.vars.outputs.pkg_refs }}
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
