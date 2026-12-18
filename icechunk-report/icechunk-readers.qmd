@@ -105,8 +105,9 @@ python_icechunk <- tryCatch(
           stdout = TRUE, stderr = FALSE)[1],
   error = function(e) NA_character_, warning = function(w) NA_character_)
 
+host <- Sys.getenv("ICECHUNK_REPORT_HOST", "local")
 provenance <- list(
-  run_id = run_id,
+  run_id = run_id, host = host,
   run_time = format(run_time, "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
   image = image, digest = digest, image_refs = image_refs,
   gdal = gdal_version()[1], r = R.version.string,
@@ -572,6 +573,7 @@ The timings, the GDAL network counts and the provenance are written to `results/
 #| label: save-results
 save_results <- nzchar(digest) || identical(Sys.getenv("ICECHUNK_REPORT_SAVE"), "true")
 timings$run_id <- run_id
+timings$host <- host
 if (save_results) {
   run_dir <- file.path(results_dir, run_id)
   dir.create(run_dir, recursive = TRUE, showWarnings = FALSE)
@@ -594,11 +596,12 @@ run_dirs <- run_dirs[file.exists(file.path(run_dirs, "timings.csv"))]
 ## R (timings.csv) and Python (timings-python.csv) results of every run;
 ## columns added later are filled with NA for older runs
 cols <- c("store", "route", "language", "steps_run", "seconds_22_steps",
-          "seconds_per_step", "same_as_first", "checksum", "n_missing", "run_id")
+          "seconds_per_step", "same_as_first", "checksum", "n_missing", "run_id", "host")
 read_timings <- function(f) {
   x <- read.csv(f)
   for (m in setdiff(cols, names(x))) x[[m]] <- NA
   if (all(is.na(x$language))) x$language <- if (grepl("python", basename(f))) "Python" else "R"
+  x$host[is.na(x$host)] <- "unrecorded"
   x[, cols]
 }
 timing_files <- unlist(lapply(run_dirs, list.files, pattern = "^timings.*\\.csv$", full.names = TRUE))
@@ -627,12 +630,12 @@ aggregate(same_as_first ~ run_id, data = history, FUN = all)
 
 ```{r}
 #| label: fig-history
-#| fig-cap: "Seconds per time step for each route, by run"
+#| fig-cap: "Seconds per time step for each route, by run; the point shape shows where the run happened"
 ggplot(history, aes(run_time, seconds_per_step, colour = route)) +
-  geom_point() +
+  geom_point(aes(shape = host)) +
   geom_line() +
   facet_wrap(~store, ncol = 1, scales = "free_y") +
-  labs(x = "run (UTC)", y = "seconds per time step", colour = NULL)
+  labs(x = "run (UTC)", y = "seconds per time step", colour = NULL, shape = "host")
 ```
 
 Package commits and GDAL version for each recorded run:

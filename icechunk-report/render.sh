@@ -10,6 +10,7 @@
 #
 #   ./render.sh                         # pull ghcr.io/hypertidy/gdal-r-icechunk:dev, render
 #   IMAGE=gdal-r-icechunk:dev-local PULL=false ./render.sh
+#   ICECHUNK_REPORT_HOST=github-actions ./render.sh   # label where the run happened (default "local")
 #
 # Both pages are written as self-contained HTML to published/, which the
 # gdal-r-ci Pages site serves. Commit results/<run id>/ and published/ to add
@@ -18,6 +19,8 @@ set -euo pipefail
 
 IMAGE=${IMAGE:-ghcr.io/hypertidy/gdal-r-icechunk:dev}
 PULL=${PULL:-true}
+# where the run happened; timings are only comparable between runs from one place
+HOST=${ICECHUNK_REPORT_HOST:-local}
 here=$(cd "$(dirname "$0")" && pwd)
 
 if [ "$PULL" = "true" ]; then
@@ -37,6 +40,7 @@ docker run --rm \
     -e ICECHUNK_REPORT_IMAGE="$IMAGE" \
     -e ICECHUNK_REPORT_DIGEST="$DIGEST" \
     -e ICECHUNK_REPORT_RUN_ID="$RUN_ID" \
+    -e ICECHUNK_REPORT_HOST="$HOST" \
     -v "$here":/report -w /report \
     "$IMAGE" \
     bash -c '

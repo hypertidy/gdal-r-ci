@@ -47,10 +47,28 @@ self-contained HTML in `published/`. Results go to `results/<run id>/`:
 | `provenance.json`, `provenance-python.json` | image and digest, package commits recorded in the image, package versions, GDAL, Python icechunk / zarr / xarray |
 
 The run id is the UTC time of the render and the first 12 characters of the
-image digest. Commit `results/<run id>/` and `published/` to add the run to
-the history and to the site; the first recorded run is the baseline.
+image digest. The first recorded run is the baseline.
+
+### Automatically, after each image build
+
+[`render-icechunk-report.yml`](../.github/workflows/render-icechunk-report.yml)
+runs `render.sh` after each successful build of `gdal-r-icechunk`, commits
+`results/<run id>/` and `published/` to `main`, and starts `report.yml` to
+rebuild the site. The image workflow runs daily whether or not anything
+changed, so a digest that already has a recorded run is skipped; run the
+workflow by hand with `force` to record another run of the same image.
+
+### By hand
+
+`./render.sh`, then commit `results/<run id>/` and `published/`.
+
+### Where a run happened
+
+Timings depend on the network between the machine and AWS us-east-1 /
+us-west-2, so they are only comparable between runs made from one place.
+Each run records a `host`: `github-actions` for the workflow, and the value
+of `ICECHUNK_REPORT_HOST` for `render.sh` by hand (default `local`). The run
+history shows the host of each run.
 
 A render or notebook run outside the image does not save results unless
-`ICECHUNK_REPORT_SAVE=true` is set. Timings depend on the network between
-the machine and AWS us-east-1 / us-west-2, so compare runs made from the same
-place.
+`ICECHUNK_REPORT_SAVE=true` is set.

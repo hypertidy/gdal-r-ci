@@ -64,13 +64,14 @@ def _(datetime, os):
         + "-" + (digest.split("sha256:")[-1][:12] if digest else "local"))
     results_dir = os.environ.get("ICECHUNK_REPORT_RESULTS", "results")
     save_results = bool(digest) or os.environ.get("ICECHUNK_REPORT_SAVE") == "true"
+    host = os.environ.get("ICECHUNK_REPORT_HOST", "local")   # where the run happened
     years = list(range(1994, 2016))
     n_check = 5   # steps every route reads; the checksum covers these
-    return digest, n_check, results_dir, run_id, save_results, years
+    return digest, host, n_check, results_dir, run_id, save_results, years
 
 
 @app.cell
-def _(n_check, np, pd, run_id, time):
+def _(host, n_check, np, pd, run_id, time):
     def run_series(f, its):
         t0 = time.time()
         data = [f(it) for it in its]
@@ -92,7 +93,7 @@ def _(n_check, np, pd, run_id, time):
                 "same_as_first": same(r["data"], ref[:r["steps"]]),
                 "checksum": float(np.nansum(first)),
                 "n_missing": int(np.isnan(first).sum()),
-                "run_id": run_id,
+                "run_id": run_id, "host": host,
             })
         return pd.DataFrame(rows)
     return run_series, summarise
@@ -241,10 +242,10 @@ def _(era_tab, hy_tab, pd):
 
 
 @app.cell
-def _(digest, gdal, hy_gdal_ts_ok, icechunk, json, np, os, platform, results_dir, run_id, save_results, timings, xr, zarr):
+def _(digest, gdal, host, hy_gdal_ts_ok, icechunk, json, np, os, platform, results_dir, run_id, save_results, timings, xr, zarr):
     import marimo as _mo
     provenance = {
-        "run_id": run_id, "language": "Python", "digest": digest,
+        "run_id": run_id, "host": host, "language": "Python", "digest": digest,
         "python": platform.python_version(), "icechunk": icechunk.__version__,
         "zarr": zarr.__version__, "xarray": xr.__version__, "numpy": np.__version__,
         "gdal": gdal.VersionInfo("--version"), "marimo": _mo.__version__,
