@@ -18,6 +18,9 @@ on:
     paths:
       - 'report/**'
       - '.github/workflows/report.yml'
+      - 'icechunk-report/published/**'
+      - 'icechunk-report/results/**'
+      - 'docs/**'
   workflow_run:
     workflows: ["Build gdal-r-python", "Build gdal-r-python-extras", "Build gdal-r-mesh", "Build gdal-conda"]
     types: [completed]
@@ -63,6 +66,7 @@ jobs:
           - gdal-r-python-extras:latest
           - gdal-r-python-extras-rust:latest
           - gdal-r-mesh:latest
+          - gdal-r-icechunk:dev
           - gdal-conda:latest
           - gdal-conda:dev
     steps:
