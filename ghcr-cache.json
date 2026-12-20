@@ -1779,6 +1779,12 @@
   "compressed": null,
   "kind": "attestation"
  },
+ "gdal-r-mesh@sha256:1d4bd248dcc07f24476e6753857970ad212f990b24609ba37bc1457a229d94fb": {
+  "children": [],
+  "compressed": 2448564344,
+  "kind": "image",
+  "variant": "latest"
+ },
  "gdal-r-mesh@sha256:238af8520fa225f3e707a9e77a7a2861d4aee6a17e6b64a80afc58a23fa0c4a8": {
   "children": [
    "sha256:85ed6f5ca15fd58eb450cde686c2d26810b9345b64ba810ca43f62d90f258fc4",
@@ -1922,6 +1928,16 @@
   "compressed": null,
   "kind": "attestation"
  },
+ "gdal-r-mesh@sha256:6962708c52f7b15974a482f55caf3ccbc3cd5c83030cb11e994b70ed6a21825f": {
+  "children": [
+   "sha256:1d4bd248dcc07f24476e6753857970ad212f990b24609ba37bc1457a229d94fb",
+   "sha256:a4d7f603e1d7c3e868d746afce57d78a5c55a6eb7715d2cfaa064cd74b570934"
+  ],
+  "compressed": 2448564344,
+  "image_digest": "sha256:1d4bd248dcc07f24476e6753857970ad212f990b24609ba37bc1457a229d94fb",
+  "kind": "index",
+  "variant": "latest"
+ },
  "gdal-r-mesh@sha256:7444cfb4f420baf6cf08924a58ce51fe0fb8e327642c1a1d152543af0c8c51e2": {
   "children": [
    "sha256:b684f313eeb25a0a57cb6ca388f63ce99ca301480917d7ba1a773cae305fc16d",
@@ -1970,6 +1986,11 @@
   "compressed": 2401440582,
   "kind": "image",
   "variant": "latest"
+ },
+ "gdal-r-mesh@sha256:a4d7f603e1d7c3e868d746afce57d78a5c55a6eb7715d2cfaa064cd74b570934": {
+  "children": [],
+  "compressed": null,
+  "kind": "attestation"
  },
  "gdal-r-mesh@sha256:b13181dd02cceb2b5028022431692e78bf626768c04e02fa42ab670c39de3530": {
   "children": [],
