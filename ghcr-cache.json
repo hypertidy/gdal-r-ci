@@ -2091,6 +2091,11 @@
   "kind": "image",
   "variant": "latest"
  },
+ "gdal-r-python-extras-rust@sha256:232fa4c89500b0e9b019076e584eb404a4edc191f99540d8c0e225e4da62e766": {
+  "children": [],
+  "compressed": null,
+  "kind": "attestation"
+ },
  "gdal-r-python-extras-rust@sha256:3246967bd1c0dea8b77ba2e1341faf5ca0855aa7ebd40a16c7379af9b23aa6a6": {
   "children": [],
   "compressed": 4428158481,
@@ -2153,6 +2158,12 @@
   "children": [],
   "compressed": null,
   "kind": "attestation"
+ },
+ "gdal-r-python-extras-rust@sha256:5dd91666a29a25868df5bcceb2cf64585e03485fcba77de6cd4f0f0521bbcd2e": {
+  "children": [],
+  "compressed": 4456744539,
+  "kind": "image",
+  "variant": "latest"
  },
  "gdal-r-python-extras-rust@sha256:6954dce9dd3a676edd889bf35c0ab5954f1304d1f78962e4df9a0f1b283c0f31": {
   "children": [
@@ -2228,6 +2239,16 @@
   ],
   "compressed": 4362020771,
   "image_digest": "sha256:ed126fbeec01edb1aed07d02681efaa3c9cabc3d926dacd2e360fde81d437725",
+  "kind": "index",
+  "variant": "latest"
+ },
+ "gdal-r-python-extras-rust@sha256:a6f7a7df5d55d68ac04b74cea8e73c6d8bd8438dc712c3dd6d3263c14b95e33a": {
+  "children": [
+   "sha256:5dd91666a29a25868df5bcceb2cf64585e03485fcba77de6cd4f0f0521bbcd2e",
+   "sha256:232fa4c89500b0e9b019076e584eb404a4edc191f99540d8c0e225e4da62e766"
+  ],
+  "compressed": 4456744539,
+  "image_digest": "sha256:5dd91666a29a25868df5bcceb2cf64585e03485fcba77de6cd4f0f0521bbcd2e",
   "kind": "index",
   "variant": "latest"
  },
@@ -2387,6 +2408,12 @@
  "gdal-r-python-extras@sha256:1b395e554d1520577fabcbe661feadf9adad503cb326b5f8e868cdeee3b931b6": {
   "children": [],
   "compressed": 4160957308,
+  "kind": "image",
+  "variant": "latest"
+ },
+ "gdal-r-python-extras@sha256:1c2ae9e0b52ee650fab54207ebc0fcdf2dd836d0ba088c134bb18651237e56aa": {
+  "children": [],
+  "compressed": 4189542200,
   "kind": "image",
   "variant": "latest"
  },
@@ -2679,6 +2706,11 @@
   "compressed": null,
   "kind": "attestation"
  },
+ "gdal-r-python-extras@sha256:82518a575810cf1b2ff0ce71ec19e3d104a4bedab44c3ce894afc366ddcbbbd2": {
+  "children": [],
+  "compressed": null,
+  "kind": "attestation"
+ },
  "gdal-r-python-extras@sha256:86d1693a65ed8e13e4d3d4738d2b832890a39447b220100ca4b98f46b759b960": {
   "children": [],
   "compressed": null,
@@ -2870,6 +2902,16 @@
   "children": [],
   "compressed": 4187780234,
   "kind": "image",
+  "variant": "latest"
+ },
+ "gdal-r-python-extras@sha256:c992ebd684d16808528ad91df1a759bd4b6eb157894f1d7eb70305a461ae8406": {
+  "children": [
+   "sha256:1c2ae9e0b52ee650fab54207ebc0fcdf2dd836d0ba088c134bb18651237e56aa",
+   "sha256:82518a575810cf1b2ff0ce71ec19e3d104a4bedab44c3ce894afc366ddcbbbd2"
+  ],
+  "compressed": 4189542200,
+  "image_digest": "sha256:1c2ae9e0b52ee650fab54207ebc0fcdf2dd836d0ba088c134bb18651237e56aa",
+  "kind": "index",
   "variant": "latest"
  },
  "gdal-r-python-extras@sha256:cc879220ea204a871eacacb62781159bc18576a722d81979bc0c2f33d26317ce": {
