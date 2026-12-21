@@ -542,6 +542,8 @@
    "digest": "sha256:a6f7a7df5d55d68ac04b74cea8e73c6d8bd8438dc712c3dd6d3263c14b95e33a",
    "created": "2026-12-20T22:11:04Z",
    "tags": [
+    "gdal-3.13.4",
+    "gdal-3.13",
     "latest"
    ],
    "variant": "latest",
@@ -550,10 +552,7 @@
   {
    "digest": "sha256:826a846df56277eb6088bec76bb4da11474bd929b825311448c1a3537f6164fd",
    "created": "2026-12-17T23:07:58Z",
-   "tags": [
-    "gdal-3.13.4",
-    "gdal-3.13"
-   ],
+   "tags": [],
    "variant": "latest",
    "compressed": 4439524140
   },
