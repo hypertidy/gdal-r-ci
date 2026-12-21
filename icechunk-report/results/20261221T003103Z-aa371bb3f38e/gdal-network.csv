@@ -1,0 +1,17 @@
+"store","step","seconds","kind","requests","bytes","MB"
+"ERA5","320268",1.02,"chunks",2,2350935,2.35
+"ERA5","311508",1.04,"chunks",2,2352153,2.35
+"ERA5","329052",1.11,"chunks",2,2356888,2.36
+"HYCOM","1560",0.74,"manifests",1,35828,0.04
+"HYCOM","4480",0.75,"manifests",1,34271,0.03
+"HYCOM","7408",0.8,"manifests",1,35013,0.04
+"ERA5","320268",1.02,"manifests",2,192841,0.19
+"ERA5","311508",1.04,"manifests",2,192051,0.19
+"ERA5","329052",1.11,"manifests",2,192433,0.19
+"HYCOM","open",0.26,"other",1,2941,0
+"ERA5","open",0.3,"other",1,919,0
+"HYCOM","open",0.26,"snapshots",1,10695,0.01
+"ERA5","open",0.3,"snapshots",1,6988,0.01
+"HYCOM","1560",0.74,"virtual source",2,32768000,32.77
+"HYCOM","4480",0.75,"virtual source",2,32768000,32.77
+"HYCOM","7408",0.8,"virtual source",2,32768000,32.77
