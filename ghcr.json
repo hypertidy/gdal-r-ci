@@ -1,22 +1,36 @@
 {
  "gdal-system": [
   {
-   "digest": "sha256:e2b6e619accaa6be0623052f564a8fb3955d0150bf3d86f4fdb234d66c13ee42",
-   "created": "2026-12-20T20:44:39Z",
+   "digest": "sha256:e0132d8efe8952573c6eb30363f21190240f07c198ea9b45fe7b863754c1ff20",
+   "created": "2026-12-22T00:20:12Z",
+   "tags": [
+    "dev"
+   ],
+   "variant": "dev",
+   "compressed": 1604659656
+  },
+  {
+   "digest": "sha256:dfc17455bef662705b3385b6f728f2376ff23ec34238d5a7f108cb649b7e8d56",
+   "created": "2026-12-22T00:17:48Z",
    "tags": [
     "gdal-3.13.4",
     "gdal-3.13",
     "latest"
    ],
    "variant": "latest",
+   "compressed": 1595344309
+  },
+  {
+   "digest": "sha256:e2b6e619accaa6be0623052f564a8fb3955d0150bf3d86f4fdb234d66c13ee42",
+   "created": "2026-12-20T20:44:39Z",
+   "tags": [],
+   "variant": "latest",
    "compressed": 1604026058
   },
   {
    "digest": "sha256:29e002f886923df0cc86d8920f127a69a20ed013572a7ae8e4e097fdc7676427",
    "created": "2026-12-17T22:06:57Z",
-   "tags": [
-    "dev"
-   ],
+   "tags": [],
    "variant": "dev",
    "compressed": 1613580776
   },
@@ -91,40 +105,40 @@
    "tags": [],
    "variant": "dev",
    "compressed": 1602046549
-  },
-  {
-   "digest": "sha256:4e65bd94b9c19039d0044f873f3b17d635978312592402d80bd275021bb52322",
-   "created": "2026-12-05T23:58:41Z",
-   "tags": [],
-   "variant": "latest",
-   "compressed": 1592784120
-  },
-  {
-   "digest": "sha256:b703d32fcdfbfe4dfdbd2f5547ad370a877e78e1b0340abb3113c26c46096cb7",
-   "created": "2026-12-02T15:04:48Z",
-   "tags": [],
-   "variant": "dev",
-   "compressed": 1595117185
   }
  ],
  "gdal-r": [
   {
-   "digest": "sha256:896eae22479658246cf9ae70a15e8b702a9d14adb9fd83466fef97ae4d1131d6",
-   "created": "2026-12-20T20:55:06Z",
+   "digest": "sha256:bed686ba6526fe526fffad56b7c7d603e26db941939ec89f0ccaea29bbe1796b",
+   "created": "2026-12-22T00:30:46Z",
+   "tags": [
+    "dev"
+   ],
+   "variant": "dev",
+   "compressed": 1933408224
+  },
+  {
+   "digest": "sha256:23a5e7b53d50ceae8ccff003338acb0cca86d718747d78aba291b8ee8ae20f67",
+   "created": "2026-12-22T00:29:01Z",
    "tags": [
     "gdal-3.13.4",
     "gdal-3.13",
     "latest"
    ],
    "variant": "latest",
+   "compressed": 1924088448
+  },
+  {
+   "digest": "sha256:896eae22479658246cf9ae70a15e8b702a9d14adb9fd83466fef97ae4d1131d6",
+   "created": "2026-12-20T20:55:06Z",
+   "tags": [],
+   "variant": "latest",
    "compressed": 1932752254
   },
   {
    "digest": "sha256:9e3e90621f9c75412f6b8d044f5cb6216792c260c912c725046944191393d8f1",
    "created": "2026-12-17T22:16:09Z",
-   "tags": [
-    "dev"
-   ],
+   "tags": [],
    "variant": "dev",
    "compressed": 1943546876
   },
@@ -199,20 +213,6 @@
    "tags": [],
    "variant": "dev",
    "compressed": 1931833286
-  },
-  {
-   "digest": "sha256:f35348857d4796eac0f3c0fe82f322f7b6f77790a88948c10c265aa8028af189",
-   "created": "2026-12-06T00:09:54Z",
-   "tags": [],
-   "variant": "latest",
-   "compressed": 1922572874
-  },
-  {
-   "digest": "sha256:209eb184e2547f08d8e21b30fadb51852cfb094f64727e0728d0cfc58579e71d",
-   "created": "2026-12-02T15:16:31Z",
-   "tags": [],
-   "variant": "dev",
-   "compressed": 1924904389
   }
  ],
  "gdal-r-full": [
@@ -739,13 +739,20 @@
  ],
  "gdal-conda": [
   {
-   "digest": "sha256:d97832fa43d8a2d90a07e9d5126507ad123e96fac838270a89edebda485bf088",
-   "created": "2026-12-15T14:30:05Z",
+   "digest": "sha256:570d268adddaa3b5b4c146c9fb4f405143b0f506c0c012a72379d94fa905fd99",
+   "created": "2026-12-22T01:03:49Z",
    "tags": [
     "gdal-3.13.3",
     "gdal-3.13",
     "latest"
    ],
+   "variant": "latest",
+   "compressed": 949671202
+  },
+  {
+   "digest": "sha256:d97832fa43d8a2d90a07e9d5126507ad123e96fac838270a89edebda485bf088",
+   "created": "2026-12-15T14:30:05Z",
+   "tags": [],
    "variant": "latest",
    "compressed": 949661401
   },
@@ -841,13 +848,6 @@
    "tags": [],
    "variant": "dev",
    "compressed": 884309574
-  },
-  {
-   "digest": "sha256:91d1bc534292ecf59a3fdc333db81276ed291582a20b650d0393ea77455acd24",
-   "created": "2026-10-26T22:56:05Z",
-   "tags": [],
-   "variant": "latest",
-   "compressed": 944140343
   }
  ]
 }
