@@ -1,0 +1,7 @@
+store,route,language,steps_run,seconds_22_steps,seconds_per_step,same_as_first,checksum,n_missing,run_id,host
+HYCOM,Python icechunk + zarr,Python,22,14.4,0.66,True,-841636240.0,1375,20261224T013533Z-47d6b8f6c19b,github-actions
+HYCOM,Python xarray,Python,22,7.6,0.34,True,-841636240.0,1375,20261224T013533Z-47d6b8f6c19b,github-actions
+HYCOM,"Python GDAL (osgeo, persistent handle)",Python,5,49.8,2.27,True,-841636240.0,1375,20261224T013533Z-47d6b8f6c19b,github-actions
+ERA5,Python icechunk + zarr,Python,22,6.0,0.27,True,787308.5787658691,0,20261224T013533Z-47d6b8f6c19b,github-actions
+ERA5,Python xarray,Python,22,1.7,0.08,True,787308.5787658691,0,20261224T013533Z-47d6b8f6c19b,github-actions
+ERA5,"Python GDAL (osgeo, persistent handle)",Python,22,15.3,0.7,True,787308.5787658691,0,20261224T013533Z-47d6b8f6c19b,github-actions
