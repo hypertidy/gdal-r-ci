@@ -1,0 +1,43 @@
+{
+  "run_id": "20261225T014339Z-83f141fe7e34",
+  "host": "github-actions",
+  "run_time": "2026-12-25T01:44:57Z",
+  "image": "ghcr.io/hypertidy/gdal-r-icechunk:dev",
+  "digest": "ghcr.io/hypertidy/gdal-r-icechunk@sha256:83f141fe7e34cf5427e2bd6aa92e2b0740b451f05dad602b3e25fabe05f01635",
+  "image_refs": ["mdsumner/pizzarr@pr197-fast-conversion=517914356751a27bf35191ee0a8c25d13b015deb", "hypertidy/tabularberg@HEAD=7f6d0d89a6aa0119f4be6633f7fae0a26fd6b7ac", "earth-mover/icechunk@icechunk-r/3-ci-docs=544f2aec2b3cd888b1852dadd706ee8e4cbe5044"],
+  "gdal": "GDAL 3.14.0beta1 \"Frombork\", released 2018/99/99",
+  "r": "R version 4.6.2 (2026-10-29)",
+  "python_icechunk": "2.5.0",
+  "pizzarr_zarrs_icechunk": true,
+  "packages": [
+    {
+      "package": "tabularberg",
+      "version": "0.2.0",
+      "source": "hypertidy/tabularberg@HEAD",
+      "commit": "7f6d0d8"
+    },
+    {
+      "package": "icechunk",
+      "version": "0.0.0.9000",
+      "source": "earth-mover/icechunk@icechunk-r/3-ci-docs",
+      "commit": "544f2ae"
+    },
+    {
+      "package": "pizzarr",
+      "version": "0.2.2",
+      "source": "mdsumner/pizzarr@pr197-fast-conversion",
+      "commit": "5179143"
+    },
+    {
+      "package": "gdalraster",
+      "version": "2.7.0.9080",
+      "source": "firelab/gdalraster@HEAD",
+      "commit": "782448a"
+    },
+    {
+      "package": "zarr",
+      "version": "1.0.2",
+      "source": "CRAN"
+    }
+  ]
+}
