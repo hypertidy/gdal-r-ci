@@ -4718,6 +4718,12 @@
   "kind": "image",
   "variant": "latest"
  },
+ "gdal-r@sha256:30a058b77669e599f527d037b6de688c67da5c8a4506d4f0d472eb2c9035601c": {
+  "children": [],
+  "compressed": 1928293148,
+  "kind": "image",
+  "variant": "latest"
+ },
  "gdal-r@sha256:323ad541ce7c44df4d189583525a2ea544937fbd7710cd84cc1c9e4be9f8b137": {
   "children": [],
   "compressed": 1940124939,
@@ -4914,6 +4920,11 @@
   "compressed": null,
   "kind": "attestation"
  },
+ "gdal-r@sha256:62bb745b1c756489bf4ba6642670dbc7a95ffb8c810f94392dafc34239f867bb": {
+  "children": [],
+  "compressed": null,
+  "kind": "attestation"
+ },
  "gdal-r@sha256:62e8e99745c444aaacb1f652271fc27b574c2bdbf4a5d5447e061a9add5cdf3d": {
   "children": [
    "sha256:3e170fbc2a131f87b5f02946ddf2d736bb2a61365b4ecaad2c61e2b3ecdcc8ca",
@@ -4963,6 +4974,16 @@
   "children": [],
   "compressed": null,
   "kind": "attestation"
+ },
+ "gdal-r@sha256:68c35f1d66667fe79fc53f3f906f8b1f9852d59590cbefaeed20fa562052e206": {
+  "children": [
+   "sha256:d37ad1f562b50308ebf7ebed022887b4e248a964b0c5b128ab09e12a175dcaed",
+   "sha256:62bb745b1c756489bf4ba6642670dbc7a95ffb8c810f94392dafc34239f867bb"
+  ],
+  "compressed": 1937623651,
+  "image_digest": "sha256:d37ad1f562b50308ebf7ebed022887b4e248a964b0c5b128ab09e12a175dcaed",
+  "kind": "index",
+  "variant": "dev"
  },
  "gdal-r@sha256:68c6c9f01c1d046676793b324bfda9ff42f6ffae935aae47a5340626ffc9afb6": {
   "children": [],
@@ -5279,6 +5300,11 @@
   "compressed": null,
   "kind": "attestation"
  },
+ "gdal-r@sha256:9826117e4e2ede8e57d93d355ab21288bc18a11af667882fcab3fa2672773466": {
+  "children": [],
+  "compressed": null,
+  "kind": "attestation"
+ },
  "gdal-r@sha256:995e6a5e3174a65757333a8d3aeba399fe4a252f507fbe4eef3394e38bd0abf5": {
   "children": [
    "sha256:518d2b9dcd57f9a69a5d8cf647a696d9d73ae57be23695c9e62277642de82b66",
@@ -5543,6 +5569,16 @@
   "kind": "index",
   "variant": "latest"
  },
+ "gdal-r@sha256:b9db7a5b27566507753859b27f09a843f3ec8a17c63d8dee71644b0aac0fa747": {
+  "children": [
+   "sha256:30a058b77669e599f527d037b6de688c67da5c8a4506d4f0d472eb2c9035601c",
+   "sha256:9826117e4e2ede8e57d93d355ab21288bc18a11af667882fcab3fa2672773466"
+  ],
+  "compressed": 1928293148,
+  "image_digest": "sha256:30a058b77669e599f527d037b6de688c67da5c8a4506d4f0d472eb2c9035601c",
+  "kind": "index",
+  "variant": "latest"
+ },
  "gdal-r@sha256:bc3015bcd2d4ec4f0058a050117f0bc6958482d747717f3303bbacf37e293bd2": {
   "children": [],
   "compressed": null,
@@ -5672,6 +5708,12 @@
  "gdal-r@sha256:d1823b6c2296396cacd95356e1e183fe137cff196035b4458f5875f5402261a6": {
   "children": [],
   "compressed": 1931833286,
+  "kind": "image",
+  "variant": "dev"
+ },
+ "gdal-r@sha256:d37ad1f562b50308ebf7ebed022887b4e248a964b0c5b128ab09e12a175dcaed": {
+  "children": [],
+  "compressed": 1937623651,
   "kind": "image",
   "variant": "dev"
  },
@@ -6364,6 +6406,12 @@
   "compressed": null,
   "kind": "attestation"
  },
+ "gdal-system@sha256:477d9ea0c1975cea4e3758fedae2b64f22251490d20aef8499c52baf7edb825d": {
+  "children": [],
+  "compressed": 1604838169,
+  "kind": "image",
+  "variant": "dev"
+ },
  "gdal-system@sha256:479d63539372f7f50523e0bf4e74551ffb47f205486c6dd15ce26c3e26c6146e": {
   "children": [],
   "compressed": null,
@@ -6604,6 +6652,16 @@
   "compressed": null,
   "kind": "attestation"
  },
+ "gdal-system@sha256:70f7d7dbd00256eeab9672b47f4e767e42913e36752c2203f7bb77ed8d5cfbf5": {
+  "children": [
+   "sha256:879f950bd304b2f2063cecf51e61606ce2f013840ba7857aaf343defa341b765",
+   "sha256:7d4c5c30928c85504a243dbb9a1b6f2cf296fa70eecd46a5b444cbcbe310267d"
+  ],
+  "compressed": 1595499389,
+  "image_digest": "sha256:879f950bd304b2f2063cecf51e61606ce2f013840ba7857aaf343defa341b765",
+  "kind": "index",
+  "variant": "latest"
+ },
  "gdal-system@sha256:727221626836ea8889a52be8eb6013fe9772dedf2a710534958ea172c5df1691": {
   "children": [],
   "compressed": 1610227273,
@@ -6692,6 +6750,11 @@
   "kind": "index",
   "variant": "latest"
  },
+ "gdal-system@sha256:7d4c5c30928c85504a243dbb9a1b6f2cf296fa70eecd46a5b444cbcbe310267d": {
+  "children": [],
+  "compressed": null,
+  "kind": "attestation"
+ },
  "gdal-system@sha256:7ed4844697a8c8c790b83b6cfc13382093d339ded5ebd4412c731f18b9aff28b": {
   "children": [],
   "compressed": null,
@@ -6726,6 +6789,12 @@
   "compressed": 1600959616,
   "image_digest": "sha256:bc8f44e9f03b434a52feaba999ff7ac840dc68651a9fcb6c41d2cc1ed2c6261c",
   "kind": "index",
+  "variant": "latest"
+ },
+ "gdal-system@sha256:879f950bd304b2f2063cecf51e61606ce2f013840ba7857aaf343defa341b765": {
+  "children": [],
+  "compressed": 1595499389,
+  "kind": "image",
   "variant": "latest"
  },
  "gdal-system@sha256:87b02f0d740904690aef4711a279caa8e9770cf51958d2e85116e89003ba2f57": {
@@ -7129,6 +7198,21 @@
   "children": [],
   "compressed": null,
   "kind": "attestation"
+ },
+ "gdal-system@sha256:d814d046844641ae5542b6403623f33e6dd4cdf0efe61cc0c8f99bd2eb0b1303": {
+  "children": [],
+  "compressed": null,
+  "kind": "attestation"
+ },
+ "gdal-system@sha256:daf0ba1c0e4c27f27bce8ad85f4675dd3a2615814a5ea8de4a557a2ce85c3f93": {
+  "children": [
+   "sha256:477d9ea0c1975cea4e3758fedae2b64f22251490d20aef8499c52baf7edb825d",
+   "sha256:d814d046844641ae5542b6403623f33e6dd4cdf0efe61cc0c8f99bd2eb0b1303"
+  ],
+  "compressed": 1604838169,
+  "image_digest": "sha256:477d9ea0c1975cea4e3758fedae2b64f22251490d20aef8499c52baf7edb825d",
+  "kind": "index",
+  "variant": "dev"
  },
  "gdal-system@sha256:dc4598ef059a65ecd7c7fef93f74245a2327454ee929782116f14141f38111f1": {
   "children": [],
