@@ -269,16 +269,16 @@
   }
  ],
  "conda_run": {
-  "id": 52650462484,
-  "created": "2026-12-30T00:58:32Z",
+  "id": 53065629962,
+  "created": "2027-01-01T00:56:54Z",
   "conclusion": "skipped",
-  "url": "https://github.com/hypertidy/gdal-r-ci/actions/runs/52650462484",
+  "url": "https://github.com/hypertidy/gdal-r-ci/actions/runs/53065629962",
   "event": "workflow_run",
   "cells": [
    {
     "name": "${{ matrix.package }} (${{ matrix.source }}) / ${{ matrix.image }}:${{ matrix.gdal-variant }}",
     "conclusion": "skipped",
-    "url": "https://github.com/hypertidy/gdal-r-ci/actions/runs/52650462484/job/162934215064"
+    "url": "https://github.com/hypertidy/gdal-r-ci/actions/runs/53065629962/job/164320915312"
    }
   ]
  }
