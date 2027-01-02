@@ -1,0 +1,14 @@
+{
+  "run_id": "20270102T020450Z-1fbf0249d44e",
+  "host": "github-actions",
+  "language": "Python",
+  "digest": "ghcr.io/hypertidy/gdal-r-icechunk@sha256:1fbf0249d44e99b6380819f0f154a030da6d6bb22a7c102326b83ebe6fcbf2b7",
+  "python": "3.14.4",
+  "icechunk": "2.5.0",
+  "zarr": "3.4.2",
+  "xarray": "2026.4.1.dev32+g71cfb13ac",
+  "numpy": "2.5.5",
+  "gdal": "GDAL 3.14.0beta1 \"Frombork\", released 2018/99/99",
+  "marimo": "0.26.1",
+  "gdal_accepts_hycom_timestamps": true
+}
